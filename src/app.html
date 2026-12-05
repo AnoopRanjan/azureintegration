@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Azure Integration Engineer Roadmap (0–20 Years Mastery)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="34" height="34" fill="none">
+            <rect width="36" height="36" rx="10" fill="url(#azGrad)" />
+            <path d="M10 24L16.5 10L21 19L17.5 24H10Z" fill="#fff" opacity="0.95" />
+            <path d="M18.5 13L26 24H18.5L21 19L18.5 13Z" fill="#7dd3fc" />
+            <defs>
+              <linearGradient id="azGrad" x1="0" y1="0" x2="36" y2="36">
+                <stop offset="0%" stop-color="#0078D4" />
+                <stop offset="100%" stop-color="#00B294" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">Azure Integration Engineer Roadmap <span class="enc-badge" title="HTML, CSS & JS served encrypted and decrypted at runtime">AES-CTR Encrypted</span></div>
+          <div class="brand-sub">Logic Apps • Service Bus • Functions • Event Grid • Event Hubs • APIM &amp; AIS</div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="progress-pill" id="mastery-pill" title="Scenario questions mastered">
+          <span class="dot-live"></span>
+          <span id="mastery-count">0 / 300</span> Mastered
+        </div>
+        <a href="/api/kb/download" class="btn-outline" download="azure_integration_qa_db.json" title="Download full RAG JSON Database (300 Q&As + Cheatsheets)">
+          ⬇ JSON DB
+        </a>
+        <button id="theme-toggle" class="btn-icon" title="Toggle Dark/Light Theme" aria-label="Toggle theme">☀️</button>
+      </div>
+    </header>
+
+    <!-- Primary Navigation Tabs -->
+    <nav class="main-nav" role="tablist" aria-label="Main Sections">
+      <button class="nav-tab active" data-tab="roadmap" role="tab" aria-selected="true">
+        <span>🧭</span> Roadmap &amp; Cheatsheets
+      </button>
+      <button class="nav-tab" data-tab="diagrams" role="tab" aria-selected="false">
+        <span>🗺️</span> Flowcharts &amp; DFD Diagrams
+      </button>
+      <button class="nav-tab" data-tab="videos" role="tab" aria-selected="false">
+        <span>🎬</span> Official Video Theater
+      </button>
+      <button class="nav-tab" data-tab="scenarios" role="tab" aria-selected="false">
+        <span>🎯</span> 300 Interview Scenarios <span class="count-chip">2–20 Yrs</span>
+      </button>
+      <button class="nav-tab" data-tab="summary" role="tab" aria-selected="false">
+        <span>📘</span> Summary (README)
+      </button>
+    </nav>
+
+    <!-- Main Content Views -->
+    <main class="main-content">
+      <!-- TAB 1: ROADMAP & CHEATSHEETS -->
+      <section id="tab-roadmap" class="tab-panel active">
+        <div class="hero-banner">
+          <div class="hero-text">
+            <span class="hero-kicker">0 → 20 YEARS COMPLETE INTEGRATION PATH</span>
+            <h1>Master Every Azure Integration Service &amp; Crack Any Interview</h1>
+            <p>Switch your learning lens below—whether you are a <strong>Fresh CS Graduate</strong> building first-principles intuition or a <strong>2–20 Year Principal Architect</strong> designing multi-region zero-trust systems.</p>
+          </div>
+          <div class="track-switcher" id="track-switcher" role="group" aria-label="Experience Track">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <div class="section-pills" id="roadmap-section-pills">
+          <!-- Populated dynamically -->
+        </div>
+
+        <div id="roadmap-detail" class="roadmap-detail">
+          <!-- Populated dynamically -->
+        </div>
+      </section>
+
+      <!-- TAB 2: ARCHITECTURE FLOWCHARTS & DFD DIAGRAMS -->
+      <section id="tab-diagrams" class="tab-panel">
+        <div class="panel-header">
+          <div>
+            <h2>Interactive Architecture Flowcharts &amp; Data Flow Diagrams (DFD)</h2>
+            <p>Visual decision trees, Level-0 &amp; Level-1 Enterprise DFDs, and per-service topology blueprints. Click any node to inspect architectural rules.</p>
+          </div>
+          <div class="diagram-tabs" id="diagram-selector">
+            <button class="diag-btn active" data-diag="decision-flowchart">Service Decision Flowchart</button>
+            <button class="diag-btn" data-diag="dfd-level0">DFD Level 0 (Context)</button>
+            <button class="diag-btn" data-diag="dfd-level1">DFD Level 1 (AIS Order &amp; Telemetry)</button>
+            <button class="diag-btn" data-diag="service-topologies">6-Service Visual Blueprints</button>
+          </div>
+        </div>
+
+        <div class="diagram-stage">
+          <div id="diagram-canvas" class="diagram-canvas"></div>
+          <aside id="diagram-inspector" class="diagram-inspector">
+            <h3>🔍 Node Architecture Inspector</h3>
+            <p class="muted">Click any component, data store, or decision diamond inside the diagram to view interview-ready specs, limits, and trade-offs.</p>
+          </aside>
+        </div>
+      </section>
+
+      <!-- TAB 3: OFFICIAL VIDEO THEATER -->
+      <section id="tab-videos" class="tab-panel">
+        <div class="panel-header">
+          <div>
+            <h2>Official Microsoft Azure Video Theater</h2>
+            <p>Served via Python HTTP origin with dynamic YouTube oEmbed verification so official Microsoft Azure &amp; AZ-204 videos embed smoothly.</p>
+          </div>
+          <div class="video-search-bar">
+            <input type="text" id="yt-custom-query" placeholder="Search any official Azure topic (e.g. Durable Functions, APIM Policies)..." />
+            <button id="yt-search-btn" class="btn-primary">Search Official Videos</button>
+          </div>
+        </div>
+
+        <div class="theater-layout">
+          <div class="video-stage">
+            <div class="player-frame-wrap" id="player-frame-wrap">
+              <div class="player-placeholder">Select a topic from the playlist to start watching official Azure content.</div>
+            </div>
+            <div class="video-meta-bar" id="video-meta-bar">
+              <div>
+                <h3 id="active-video-title">Ready to Play</h3>
+                <p id="active-video-desc" class="muted">Select any section video on the right or search above.</p>
+              </div>
+              <a id="active-video-ext" href="https://www.youtube.com/@MicrosoftAzure" target="_blank" rel="noopener" class="btn-outline">Open on YouTube ↗</a>
+            </div>
+          </div>
+
+          <aside class="video-playlist" id="video-playlist">
+            <!-- Populated dynamically -->
+          </aside>
+        </div>
+      </section>
+
+      <!-- TAB 4: 300 SCENARIO-BASED QUESTIONS (2-20 YRS) -->
+      <section id="tab-scenarios" class="tab-panel">
+        <div class="panel-header">
+          <div>
+            <h2>300 Scenario-Based Interview Questions (50 Per Section • 2–20 Years)</h2>
+            <p>Real-world production war stories, failure modes, capacity math, and architect trade-offs across all 6 Azure Integration domains.</p>
+          </div>
+          <div class="scenario-controls">
+            <button id="quiz-mode-btn" class="btn-outline">🧪 Quiz Mode (Hide Answers)</button>
+            <button id="bookmark-filter-btn" class="btn-outline">⭐ Bookmarked (0)</button>
+          </div>
+        </div>
+
+        <div class="filters-bar">
+          <div class="filter-group" id="q-section-filters">
+            <button class="chip active" data-sec="all">All Sections (300)</button>
+            <button class="chip" data-sec="logic-apps">Logic Apps (50)</button>
+            <button class="chip" data-sec="service-bus">Service Bus (50)</button>
+            <button class="chip" data-sec="azure-functions">Functions (50)</button>
+            <button class="chip" data-sec="event-grid">Event Grid (50)</button>
+            <button class="chip" data-sec="event-hubs">Event Hubs (50)</button>
+            <button class="chip" data-sec="other-services">Other AIS (50)</button>
+          </div>
+          <div class="filter-row-2">
+            <div class="filter-group" id="q-exp-filters">
+              <button class="chip active" data-exp="all">All Experience</button>
+              <button class="chip" data-exp="2-5 yrs">2–5 Yrs (Mid)</button>
+              <button class="chip" data-exp="6-10 yrs">6–10 Yrs (Senior)</button>
+              <button class="chip" data-exp="11-15 yrs">11–15 Yrs (Lead)</button>
+              <button class="chip" data-exp="16-20 yrs">16–20 Yrs (Principal)</button>
+            </div>
+            <input type="search" id="q-search" class="search-input" placeholder="Filter by keyword (e.g. DLQ, Outbox, SNAT, Kafka, mTLS, VNET)..." />
+          </div>
+        </div>
+
+        <div class="results-summary" id="q-results-summary">Showing 300 of 300 scenarios</div>
+        <div id="questions-list" class="questions-grid">
+          <!-- Populated dynamically -->
+        </div>
+      </section>
+
+      <!-- TAB 5: SUMMARY (FULL README HANDBOOK) -->
+      <section id="tab-summary" class="tab-panel">
+        <div class="panel-header">
+          <div>
+            <h2>📘 Summary — Complete Interview Handbook (README.md)</h2>
+            <p>Read this tab end-to-end as your final pre-interview crash review. Synced directly with <code>README.md</code>.</p>
+          </div>
+          <div class="summary-actions">
+            <input type="search" id="readme-search" class="search-input" placeholder="Search handbook..." />
+            <a href="/api/readme/raw" download="README.md" class="btn-outline">⬇ Download README.md</a>
+          </div>
+        </div>
+        <div class="summary-layout">
+          <aside class="readme-toc" id="readme-toc">
+            <h4>Contents</h4>
+            <ul id="readme-toc-list"></ul>
+          </aside>
+          <article class="readme-body markdown-prose" id="readme-body">
+            Loading Interview Summary Handbook...
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- BOTTOM-RIGHT DYNAMIC ML / RAG / LLM + INVISIBLE SEARCH PROXY BOT -->
+  <div id="rag-bot-root" class="rag-bot-root minimized" aria-live="polite">
+    <!-- Minimized Pill (opens on hover or click) -->
+    <button id="bot-launcher" class="bot-launcher" title="Hover or click to open Azure Integration AI RAG Bot">
+      <span class="bot-orb">🤖</span>
+      <span class="bot-launcher-text">
+        <strong>AIS RAG + LLM Bot</strong>
+        <small>Hover or Click • JSON DB + Web Proxy</small>
+      </span>
+      <span class="bot-status-dot"></span>
+    </button>
+
+    <!-- Expanded Bot Window -->
+    <div id="bot-window" class="bot-window" role="dialog" aria-label="Azure Integration AI Assistant">
+      <header class="bot-header">
+        <div class="bot-title-wrap">
+          <span class="bot-orb-sm">🧠</span>
+          <div>
+            <div class="bot-title">Azure AIS RAG &amp; LLM Bot</div>
+            <div class="bot-subtitle">TF-IDF/BM25 JSON DB • Invisible Search Proxy</div>
+          </div>
+        </div>
+        <div class="bot-header-btns">
+          <button id="bot-download-kb" class="bot-icon-btn" title="Download JSON DB (azure_integration_qa_db.json)">⬇ DB</button>
+          <button id="bot-settings-btn" class="bot-icon-btn" title="Configure LLM / Search Proxy">⚙️</button>
+          <button id="bot-pin-btn" class="bot-icon-btn" title="Pin open (prevent auto-minimize)">📌</button>
+          <button id="bot-minimize-btn" class="bot-icon-btn" title="Minimize">➖</button>
+        </div>
+      </header>
+
+      <!-- Optional LLM & Proxy Settings Drawer -->
+      <div id="bot-settings-drawer" class="bot-settings-drawer hidden">
+        <div class="settings-row">
+          <label for="bot-llm-provider">LLM Synthesis Mode</label>
+          <select id="bot-llm-provider">
+            <option value="built-in">Built-in ML/RAG + Smart Synthesizer (Zero Key)</option>
+            <option value="openai">OpenAI / Azure OpenAI (Optional API Key)</option>
+            <option value="gemini">Google Gemini API (Optional API Key)</option>
+          </select>
+        </div>
+        <div class="settings-row" id="bot-apikey-row" style="display:none;">
+          <label for="bot-api-key">API Key (kept in memory only)</label>
+          <input type="password" id="bot-api-key" placeholder="sk-... or AIza..." />
+        </div>
+        <div class="settings-row checkbox-row">
+          <label><input type="checkbox" id="bot-web-proxy" checked /> Enable Invisible Web Search Proxy Fallback</label>
+        </div>
+        <div class="settings-row">
+          <label for="bot-upload-kb">Load Custom Q&amp;A JSON DB (Optional)</label>
+          <input type="file" id="bot-upload-kb" accept=".json" />
+        </div>
+      </div>
+
+      <!-- Messages -->
+      <div id="bot-messages" class="bot-messages">
+        <div class="bot-msg assistant">
+          <div class="msg-meta"><span class="badge-rag">JSON DB RAG Ready</span></div>
+          <p>Hi! I'm trained dynamically via <strong>TF-IDF/BM25 RAG</strong> over all <strong>300 scenario Q&amp;As</strong>, service cheatsheets, and the README handbook.</p>
+          <p class="muted-sm">If an answer isn't in the local JSON DB, my <strong>invisible search proxy</strong> silently queries live Microsoft Learn &amp; web docs for you.</p>
+          <div class="bot-quick-prompts">
+            <button class="quick-q" data-q="How does Service Bus Sessions guarantee FIFO?">Service Bus FIFO Sessions?</button>
+            <button class="quick-q" data-q="Logic Apps Standard vs Consumption differences">Logic Apps Std vs Cons?</button>
+            <button class="quick-q" data-q="How to prevent SNAT exhaustion in Azure Functions?">Functions SNAT exhaustion?</button>
+            <button class="quick-q" data-q="Event Grid vs Event Hubs vs Service Bus">Event Grid vs Event Hubs?</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Input -->
+      <form id="bot-form" class="bot-input-bar">
+        <input type="text" id="bot-input" placeholder="Ask any Azure integration scenario or concept..." autocomplete="off" />
+        <button type="submit" id="bot-send-btn" class="btn-send">Send</button>
+      </form>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,426 @@
+"""Azure Integration Engineer Roadmap — Python Web Server, YouTube Resolver & Hybrid RAG/LLM/Proxy Bot."""
+import glob
+import html
+import json
+import math
+import os
+import re
+import urllib.parse
+from collections import Counter
+
+import httpx
+from flask import Flask, jsonify, request, send_file, send_from_directory
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(BASE_DIR, "data")
+STATIC_DIR = os.path.join(BASE_DIR, "static")
+
+app = Flask(__name__, static_folder=STATIC_DIR, static_url_path="/static")
+
+_CACHE = {
+    "modules": None,
+    "questions": None,
+    "kb_docs": None,
+    "readme": None,
+    "rag_index": None,
+    "youtube": {},
+}
+
+
+def load_modules():
+    if _CACHE["modules"] is None:
+        with open(os.path.join(DATA_DIR, "modules.json"), "r", encoding="utf-8") as f:
+            _CACHE["modules"] = json.load(f)
+    return _CACHE["modules"]
+
+
+def load_questions():
+    if _CACHE["questions"] is None:
+        items = []
+        for path in sorted(glob.glob(os.path.join(DATA_DIR, "questions_*.json"))):
+            with open(path, "r", encoding="utf-8") as f:
+                items.extend(json.load(f))
+        _CACHE["questions"] = items
+    return _CACHE["questions"]
+
+
+def load_readme():
+    if _CACHE["readme"] is None:
+        readme_path = os.path.join(BASE_DIR, "README.md")
+        if os.path.exists(readme_path):
+            with open(readme_path, "r", encoding="utf-8") as f:
+                _CACHE["readme"] = f.read()
+        else:
+            _CACHE["readme"] = ""
+    return _CACHE["readme"]
+
+
+def load_kb_docs():
+    if _CACHE["kb_docs"] is None:
+        kb_path = os.path.join(DATA_DIR, "kb_qa.json")
+        if os.path.exists(kb_path):
+            with open(kb_path, "r", encoding="utf-8") as f:
+                _CACHE["kb_docs"] = json.load(f).get("documents", [])
+        else:
+            _CACHE["kb_docs"] = []
+    return _CACHE["kb_docs"]
+
+
+def tokenize(text: str) -> list:
+    return [t for t in re.findall(r"[a-z0-9_.\-]+", (text or "").lower()) if len(t) > 1]
+
+
+def build_rag_index():
+    """Build in-memory TF-IDF + BM25 index dynamically over kb_qa.json."""
+    if _CACHE["rag_index"] is not None:
+        return _CACHE["rag_index"]
+
+    docs = load_kb_docs()
+    n_docs = max(1, len(docs))
+    df = Counter()
+    doc_tfs = []
+    doc_lens = []
+
+    for doc in docs:
+        text = " ".join([
+            doc.get("title", ""),
+            doc.get("title", ""),
+            doc.get("section", ""),
+            " ".join(doc.get("tags", [])),
+            doc.get("scenario", ""),
+            doc.get("content", ""),
+        ])
+        tokens = tokenize(text)
+        tf = Counter(tokens)
+        doc_tfs.append(tf)
+        doc_lens.append(len(tokens))
+        for term in tf.keys():
+            df[term] += 1
+
+    avg_dl = sum(doc_lens) / max(1, len(doc_lens))
+    idf = {term: math.log(1.0 + (n_docs - freq + 0.5) / (freq + 0.5)) for term, freq in df.items()}
+
+    _CACHE["rag_index"] = {
+        "docs": docs,
+        "tfs": doc_tfs,
+        "lens": doc_lens,
+        "avg_dl": avg_dl,
+        "idf": idf,
+    }
+    return _CACHE["rag_index"]
+
+
+def retrieve_rag(query: str, top_k: int = 4) -> list:
+    idx = build_rag_index()
+    q_tokens = tokenize(query)
+    if not q_tokens or not idx["docs"]:
+        return []
+
+    k1 = 1.5
+    b = 0.75
+    scores = []
+    q_set = set(q_tokens)
+
+    for i, doc in enumerate(idx["docs"]):
+        tf = idx["tfs"][i]
+        dl = idx["lens"][i] or 1
+        score = 0.0
+        matched = 0
+        for term in q_tokens:
+            if term in tf:
+                matched += 1
+                f = tf[term]
+                term_idf = idx["idf"].get(term, 0.5)
+                score += term_idf * (f * (k1 + 1.0)) / (f + k1 * (1.0 - b + b * (dl / idx["avg_dl"])))
+        if score > 0:
+            # Boost exact title phrase/keyword overlap
+            title_low = doc.get("title", "").lower()
+            title_bonus = sum(0.8 for t in q_set if t in title_low)
+            coverage = matched / max(1, len(q_tokens))
+            raw_conf = min(0.98, (score / (score + 6.5)) * 0.72 + coverage * 0.28 + min(0.15, title_bonus * 0.05))
+            scores.append((raw_conf, doc))
+
+    scores.sort(key=lambda x: x[0], reverse=True)
+    return [{"confidence": round(conf, 3), "doc": doc} for conf, doc in scores[:top_k]]
+
+
+def _verify_youtube_oembed(video_id: str) -> dict | None:
+    if not re.fullmatch(r"[A-Za-z0-9_-]{11}", video_id or ""):
+        return None
+    try:
+        oembed_url = f"https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v={video_id}&format=json"
+        with httpx.Client(timeout=6.0, follow_redirects=True) as client:
+            r = client.get(oembed_url, headers={"User-Agent": "Mozilla/5.0"})
+            if r.status_code == 200:
+                meta = r.json()
+                return {
+                    "video_id": video_id,
+                    "title": meta.get("title"),
+                    "author": meta.get("author_name"),
+                    "watch_url": f"https://www.youtube.com/watch?v={video_id}",
+                }
+    except Exception:
+        return None
+    return None
+
+
+def resolve_official_youtube(query: str, preferred_id: str = "") -> dict:
+    cache_key = f"{preferred_id}::{query}".strip().lower()
+    if cache_key in _CACHE["youtube"]:
+        return _CACHE["youtube"][cache_key]
+
+    if preferred_id:
+        verified = _verify_youtube_oembed(preferred_id)
+        if verified:
+            verified["source"] = "oEmbed Verified"
+            _CACHE["youtube"][cache_key] = verified
+            return verified
+
+    try:
+        search_url = "https://www.youtube.com/results?" + urllib.parse.urlencode({"search_query": query})
+        with httpx.Client(timeout=8.0, follow_redirects=True) as client:
+            r = client.get(search_url, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"})
+            if r.status_code == 200:
+                candidates = []
+                for m in re.finditer(r'"videoId":"([A-Za-z0-9_-]{11})"', r.text):
+                    vid = m.group(1)
+                    if vid not in candidates:
+                        candidates.append(vid)
+                    if len(candidates) >= 6:
+                        break
+                for vid in candidates:
+                    verified = _verify_youtube_oembed(vid)
+                    if verified:
+                        verified["source"] = "Dynamic Official Resolver"
+                        _CACHE["youtube"][cache_key] = verified
+                        return verified
+    except Exception as exc:
+        return {"video_id": None, "message": f"Offline or blocked network ({type(exc).__name__}). Use external YouTube link."}
+
+    return {"video_id": None, "message": "No embeddable video resolved automatically; click Open on YouTube."}
+
+
+def _invisible_search_proxy(query: str) -> list:
+    """Server-side invisible Google/Microsoft Learn style search proxy."""
+    results = []
+    # 1. Query official Microsoft Learn Catalog / Search API silently
+    try:
+        ms_url = "https://learn.microsoft.com/api/search?" + urllib.parse.urlencode({
+            "search": f"Azure {query}",
+            "locale": "en-us",
+            "$top": 3,
+        })
+        with httpx.Client(timeout=6.0, follow_redirects=True) as client:
+            r = client.get(ms_url, headers={"User-Agent": "Mozilla/5.0"})
+            if r.status_code == 200:
+                data = r.json()
+                for item in data.get("results", [])[:3]:
+                    results.append({
+                        "title": item.get("title", "Microsoft Learn"),
+                        "url": item.get("url", "https://learn.microsoft.com"),
+                        "snippet": re.sub(r"<[^>]+>", "", item.get("description", "") or "")[:240],
+                    })
+    except Exception:
+        pass
+
+    # 2. Fallback / supplement via DuckDuckGo HTML search proxy
+    if len(results) < 2:
+        try:
+            ddg_url = "https://html.duckduckgo.com/html/?" + urllib.parse.urlencode({"q": f"site:learn.microsoft.com OR Azure {query}"})
+            with httpx.Client(timeout=6.0, follow_redirects=True) as client:
+                r = client.get(ddg_url, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"})
+                if r.status_code == 200:
+                    links = re.findall(r'<a[^>]+class="result__a"[^>]+href="([^"]+)"[^>]*>(.*?)</a>', r.text, re.S)
+                    snippets = re.findall(r'<a[^>]+class="result__snippet"[^>]*>(.*?)</a>', r.text, re.S)
+                    for idx, (href, raw_title) in enumerate(links[:3]):
+                        clean_title = html.unescape(re.sub(r"<[^>]+>", "", raw_title)).strip()
+                        clean_snip = html.unescape(re.sub(r"<[^>]+>", "", snippets[idx])).strip() if idx < len(snippets) else ""
+                        if clean_title:
+                            results.append({"title": clean_title, "url": href, "snippet": clean_snip[:240]})
+        except Exception:
+            pass
+
+    return results[:4]
+
+
+def _synthesize_with_llm(provider: str, api_key: str, query: str, rag_hits: list, web_hits: list) -> tuple[str | None, str]:
+    key = (api_key or "").strip()
+    if provider == "openai":
+        key = key or os.environ.get("OPENAI_API_KEY", "")
+    elif provider == "gemini":
+        key = key or os.environ.get("GEMINI_API_KEY", "")
+    else:
+        return None, "built-in"
+
+    if not key:
+        return None, "built-in"
+
+    context_blocks = []
+    for h in rag_hits:
+        d = h["doc"]
+        context_blocks.append(f"[{d.get('id')}] {d.get('title')}\n{d.get('answer', '')[:900]}")
+    for w in web_hits:
+        context_blocks.append(f"[Web Proxy: {w['title']}]({w['url']})\n{w['snippet']}")
+
+    system_msg = (
+        "You are an Azure Integration Principal Architect Assistant. Answer concisely and accurately "
+        "using ONLY the provided JSON DB RAG context and Web Proxy snippets. Mention key limits, "
+        "patterns, and anti-patterns."
+    )
+    user_msg = f"Question: {query}\n\nContext:\n" + "\n\n---\n\n".join(context_blocks)
+
+    try:
+        if provider == "openai":
+            with httpx.Client(timeout=15.0) as client:
+                r = client.post(
+                    "https://api.openai.com/v1/chat/completions",
+                    headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+                    json={
+                        "model": "gpt-4o-mini",
+                        "messages": [{"role": "system", "content": system_msg}, {"role": "user", "content": user_msg}],
+                        "temperature": 0.2,
+                        "max_tokens": 500,
+                    },
+                )
+                if r.status_code == 200:
+                    return r.json()["choices"][0]["message"]["content"], "OpenAI"
+        elif provider == "gemini":
+            with httpx.Client(timeout=15.0) as client:
+                r = client.post(
+                    f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={urllib.parse.quote(key)}",
+                    json={"contents": [{"parts": [{"text": system_msg + "\n\n" + user_msg}]}]},
+                )
+                if r.status_code == 200:
+                    cands = r.json().get("candidates", [])
+                    if cands:
+                        return cands[0]["content"]["parts"][0]["text"], "Gemini"
+    except Exception:
+        pass
+
+    return None, "built-in"
+
+
+@app.route("/")
+def index():
+    """Serve the minimal bootstrapper that decrypts static/enc/*.enc in-browser."""
+    return """<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Loading Encrypted Azure Integration Roadmap...</title>
+  <style>
+    body{margin:0;background:#070d19;color:#e2e8f0;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh}
+    .loader{text-align:center;padding:24px}
+    .spin{width:36px;height:36px;border:3px solid rgba(56,189,248,.25);border-top-color:#38bdf8;border-radius:50%;animation:sp .8s linear infinite;margin:0 auto 12px}
+    @keyframes sp{to{transform:rotate(360deg)}}
+  </style>
+</head>
+<body>
+  <div class="loader">
+    <div class="spin"></div>
+    <div>Decrypting HTML, CSS &amp; JS bundles (SHA256-CTR-HMAC)...</div>
+  </div>
+  <script src="/static/boot.js"></script>
+</body>
+</html>"""
+
+
+@app.route("/api/health")
+def health():
+    return jsonify({"status": "ok", "questions": len(load_questions()), "kb_docs": len(load_kb_docs())})
+
+
+@app.route("/api/bootstrap")
+def api_bootstrap():
+    return jsonify({
+        "modules": load_modules(),
+        "questions": load_questions(),
+        "readme": load_readme(),
+        "kb_docs": load_kb_docs(),
+    })
+
+
+@app.route("/api/kb/download")
+def api_kb_download():
+    kb_path = os.path.join(DATA_DIR, "kb_qa.json")
+    return send_file(kb_path, as_attachment=True, download_name="azure_integration_qa_db.json", mimetype="application/json")
+
+
+@app.route("/api/readme/raw")
+def api_readme_raw():
+    return send_file(os.path.join(BASE_DIR, "README.md"), as_attachment=True, download_name="README.md", mimetype="text/markdown")
+
+
+@app.route("/api/youtube/resolve")
+def api_youtube_resolve():
+    query = request.args.get("q", "").strip() or "Azure Integration Services Microsoft Azure"
+    preferred_id = request.args.get("video_id", "").strip()
+    return jsonify(resolve_official_youtube(query, preferred_id))
+
+
+@app.route("/api/bot/ask", methods=["POST"])
+def api_bot_ask():
+    payload = request.get_json(silent=True) or {}
+    query = (payload.get("query") or "").strip()
+    provider = (payload.get("provider") or "built-in").strip().lower()
+    api_key = (payload.get("api_key") or "").strip()
+    allow_web_proxy = bool(payload.get("allow_web_proxy", True))
+
+    if not query:
+        return jsonify({"error": "Empty query"}), 400
+
+    rag_hits = retrieve_rag(query, top_k=3)
+    top_conf = rag_hits[0]["confidence"] if rag_hits else 0.0
+
+    web_hits = []
+    mode = "rag_json_db"
+    if top_conf < 0.42 and allow_web_proxy:
+        web_hits = _invisible_search_proxy(query)
+        mode = "hybrid_rag_web" if rag_hits else "web_proxy_rag"
+
+    llm_answer, llm_used = _synthesize_with_llm(provider, api_key, query, rag_hits, web_hits)
+
+    if llm_answer:
+        answer = llm_answer
+    elif rag_hits and top_conf >= 0.30:
+        primary = rag_hits[0]["doc"]
+        parts = [f"**{primary.get('title')}**\n\n{primary.get('answer', '')}"]
+        if len(rag_hits) > 1 and rag_hits[1]["confidence"] >= 0.28:
+            sec = rag_hits[1]["doc"]
+            parts.append(f"**Related ({sec.get('id')} — {sec.get('title')}):**\n{sec.get('answer', '')[:380]}...")
+        answer = "\n\n---\n\n".join(parts)
+    elif web_hits:
+        answer = (
+            f"I didn't find a high-confidence match in the local JSON DB (`{round(top_conf*100)}%`), "
+            f"so my **invisible search proxy** retrieved live official documentation below:"
+        )
+    else:
+        answer = (
+            "No exact match found in the JSON DB and live search proxy returned no external snippets. "
+            "Try rephrasing with Azure service terms (Logic Apps, Service Bus, Functions, Event Grid, Event Hubs, APIM)."
+        )
+
+    citations = [
+        {"id": h["doc"].get("id"), "title": h["doc"].get("title"), "section": h["doc"].get("section")}
+        for h in rag_hits
+    ]
+
+    return jsonify({
+        "mode": mode,
+        "confidence": top_conf,
+        "llm_used": llm_used,
+        "answer": answer,
+        "citations": citations,
+        "web_results": web_hits,
+    })
+
+
+@app.route("/static/<path:filename>")
+def serve_static(filename):
+    return send_from_directory(STATIC_DIR, filename)
+
+
+if __name__ == "__main__":
+    port = int(os.environ.get("PORT", "5000"))
+    app.run(host="0.0.0.0", port=port, debug=False)

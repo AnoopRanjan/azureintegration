@@ -1,0 +1,392 @@
+{
+  "title": "Azure Integration Engineer Mastery Roadmap",
+  "subtitle": "From Fresh CS Graduate to Principal Integration Architect (0–20 Years)",
+  "tracks": [
+    {
+      "id": "fresher",
+      "label": "Fresh CS Graduate (0–2 Yrs)",
+      "badge": "Foundation",
+      "description": "First-principles mental models, HTTP/REST vs Messaging vs Events, Azure portal concepts, and core interview definitions."
+    },
+    {
+      "id": "experienced",
+      "label": "Mid to Senior Engineer (2–10 Yrs)",
+      "badge": "Production",
+      "description": "Enterprise patterns (Saga, Outbox, Claim-Check, DLQ Replay), Standard vs Consumption SKUs, VNET isolation, and CI/CD."
+    },
+    {
+      "id": "architect",
+      "label": "Lead / Principal Architect (10–20 Yrs)",
+      "badge": "Enterprise",
+      "description": "Multi-region Active-Active DR, RPO/RTO math, FinOps at 100k+ msg/sec, BizTalk/MuleSoft modernization, and governance."
+    }
+  ],
+  "sections": [
+    {
+      "id": "logic-apps",
+      "name": "Azure Logic Apps",
+      "shortName": "Logic Apps",
+      "icon": "workflow",
+      "color": "#0078D4",
+      "tagline": "Low-code/Pro-code Workflow Orchestration & B2B Integration Engine",
+      "officialDocs": "https://learn.microsoft.com/en-us/azure/logic-apps/logic-apps-overview",
+      "youtubeQueries": [
+        {
+          "title": "Azure Logic Apps Official Overview & Architecture",
+          "query": "Azure Logic Apps overview Microsoft Azure official",
+          "level": "Foundation",
+          "durationHint": "Official Overview"
+        },
+        {
+          "title": "Logic Apps Standard vs Consumption Deep Dive",
+          "query": "Azure Logic Apps Standard vs Consumption Microsoft Azure",
+          "level": "Production",
+          "durationHint": "Architecture"
+        },
+        {
+          "title": "Enterprise B2B EDI, XSLT & Integration Accounts in Logic Apps",
+          "query": "Azure Logic Apps B2B EDI Integration Account Microsoft",
+          "level": "Enterprise",
+          "durationHint": "B2B & Enterprise"
+        }
+      ],
+      "fresherGuide": {
+        "mentalModel": "Think of Azure Logic Apps as an enterprise-grade visual workflow orchestrator (like Zapier/IFTTT on steroids for cloud & on-prem systems). Every workflow starts with 1 Trigger (polling or webhook) and executes a directed graph of Actions connected by 1,400+ connectors.",
+        "coreConcepts": [
+          "Trigger types: Polling (recurrence checks endpoint) vs Push/Webhook (event notifies Logic App immediately) vs Request/HTTP trigger.",
+          "Actions & Control Flow: Condition (if/else), Switch, For-each (parallel by default, max 50, configurable concurrency), Until loop, Scope (try/catch grouping).",
+          "Built-in vs Managed Connectors: Built-in runs directly in the Logic Apps runtime (fast, no extra connector hop); Managed (Azure-hosted) runs via shared Azure API Connector infrastructure.",
+          "Dynamic Content & Expressions: Workflow Definition Language (WDL) expressions like @triggerBody()?['orderId'], @coalesce(), @utcNow(), @xpath(), @json()."
+        ],
+        "starterExample": "{\n  \"definition\": {\n    \"triggers\": { \"When_HTTP_received\": { \"type\": \"Request\", \"kind\": \"Http\" } },\n    \"actions\": {\n      \"Scope_Try\": { \"type\": \"Scope\", \"actions\": { \"Post_To_ServiceBus\": {} } },\n      \"Scope_Catch\": { \"type\": \"Scope\", \"runAfter\": { \"Scope_Try\": [\"Failed\", \"TimedOut\"] } }\n    }\n  }\n}"
+      },
+      "cheatsheet": {
+        "skuComparison": [
+          { "feature": "Hosting Model", "consumption": "Multi-tenant serverless", "standard": "Single-tenant (App Service Plan / ASEv3 / Container)" },
+          { "feature": "Workflows per Resource", "consumption": "1 workflow per Logic App resource", "standard": "Multiple stateful & stateless workflows in 1 app" },
+          { "feature": "Execution Mode", "consumption": "Stateful only", "standard": "Stateful (persisted) & Stateless (in-memory, sub-second)" },
+          { "feature": "VNET / Private Endpoint", "consumption": "No (requires ISE - retired; use Standard)", "standard": "Native VNET integration + Private Endpoints" },
+          { "feature": "Local Development", "consumption": "Limited", "standard": "Full local VS Code debugging with Azurite" },
+          { "feature": "Billing", "consumption": "Per action & connector execution", "standard": "Per vCPU/RAM plan (WS1/WS2/WS3) + built-in ops free" }
+        ],
+        "interviewGold": [
+          "Use 'runAfter' with ['Failed', 'TimedOut', 'Skipped'] on a Catch Scope + result('Scope_Try') to implement structured Try-Catch-Finally.",
+          "Set 'SplitOn' on array triggers to debatch 1 payload with 500 items into 500 independent workflow runs (disable SplitOn when batching).",
+          "Default For-each runs 20 concurrent iterations! Always set Degree of Parallelism = 1 if ordering or API rate-limits matter, or when mutating workflow Variables (variables are global to the run, not thread-local!).",
+          "Use Stateless workflows in Logic Apps Standard for high-throughput, low-latency (<100ms) synchronous HTTP request-response APIs where persistence overhead isn't needed.",
+          "Enable Correlation IDs (clientTrackingId) and trackedProperties on actions for end-to-end observability in Log Analytics / Application Insights."
+        ],
+        "limitsToRemember": [
+          "Stateful run history retention: default 90 days (Consumption/Standard storage).",
+          "HTTP action synchronous timeout: 120 seconds (use Asynchronous Polling / 202 Accepted + Location header or Webhook pattern for long-running jobs).",
+          "Max message/payload size: 100 MB (varies by connector; Managed connectors often cap at 10–50 MB — use Claim-Check pattern with Blob Storage).",
+          "Standard Storage dependency: Logic Apps Standard requires an Azure Storage account (queues, tables, blobs) to persist stateful checkpoints and locks."
+        ]
+      }
+    },
+    {
+      "id": "service-bus",
+      "name": "Azure Service Bus",
+      "shortName": "Service Bus",
+      "icon": "queue",
+      "color": "#00A4EF",
+      "tagline": "Enterprise Reliable Messaging Broker (Queues, Topics, Sessions, Transactions)",
+      "officialDocs": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-messaging-overview",
+      "youtubeQueries": [
+        {
+          "title": "Azure Service Bus Official Messaging Overview",
+          "query": "Azure Service Bus overview queues topics Microsoft Azure",
+          "level": "Foundation",
+          "durationHint": "Official Overview"
+        },
+        {
+          "title": "Service Bus Sessions, Dead-Lettering & Transactions",
+          "query": "Azure Service Bus sessions dead letter queue Microsoft",
+          "level": "Production",
+          "durationHint": "Patterns"
+        },
+        {
+          "title": "Enterprise Messaging: Service Bus Premium & Geo-DR",
+          "query": "Azure Service Bus Premium Geo Disaster Recovery Microsoft",
+          "level": "Enterprise",
+          "durationHint": "Architecture"
+        }
+      ],
+      "fresherGuide": {
+        "mentalModel": "Think of Azure Service Bus as a guaranteed-delivery enterprise post office with registered mail. Unlike Event Grid (lightweight notifications) or Event Hubs (high-speed firehose log), Service Bus provides transactional, ordered, lock-based delivery for high-value business commands (payments, orders, invoices).",
+        "coreConcepts": [
+          "Queue (1:1 Point-to-Point): Producer sends message; 1 consumer locks and processes it, then completes it.",
+          "Topic & Subscription (1:N Pub/Sub): Producer sends 1 message to a Topic; multiple independent Subscriptions receive copies filtered by SQL/Correlation/Boolean rules.",
+          "Receive Modes: Peek-Lock (2-phase safe: lock, process, Complete/Abandon/DeadLetter) vs Receive-and-Delete (fast, at-most-once, risky if worker crashes).",
+          "Dead-Letter Queue (DLQ): Built-in sub-queue ($DeadLetterQueue) capturing poisoned messages after MaxDeliveryCount (default 10), expired TTL, or explicit DeadLetterAsync()."
+        ],
+        "starterExample": "async with ServiceBusClient.from_connection_string(conn) as client:\n    async with client.get_queue_receiver('orders', max_wait_time=5) as rx:\n        for msg in rx:\n            process(msg)\n            await rx.complete_message(msg)  # or abandon_message / dead_letter_message"
+      },
+      "cheatsheet": {
+        "skuComparison": [
+          { "feature": "Architecture", "standard": "Multi-tenant shared", "premium": "Single-tenant dedicated Messaging Units (1–16 MU)" },
+          { "feature": "Max Message Size", "standard": "256 KB (64 KB header)", "premium": "Up to 100 MB (Large Message Support)" },
+          { "feature": "Predictable Latency", "standard": "Variable (noisy neighbor)", "premium": "Dedicated CPU/memory, predictable sub-10ms" },
+          { "feature": "VNET / Private Link", "standard": "No", "premium": "Yes (Private Endpoints, IP Firewall, Service Endpoints)" },
+          { "feature": "Geo-Disaster Recovery", "standard": "No", "premium": "Yes (Metadata Geo-DR aliasing; active-passive)" },
+          { "feature": "Availability Zones", "standard": "No", "premium": "Yes (Zone Redundant built-in)" }
+        ],
+        "interviewGold": [
+          "FIFO ordering is NOT guaranteed by a standard queue alone when you have competing consumers — you MUST enable 'RequiresSession = true' and assign the same SessionId to related messages.",
+          "Duplicate Detection (RequiresDuplicateDetection) uses MessageId within a configurable DuplicateDetectionHistoryTimeWindow (default 10 min, max 7 days) on Standard/Premium.",
+          "LockDuration max is 5 minutes; for longer processing, use Lock Renewal (ServiceBusSessionProcessor/MessageLockRenewer) OR split work / use Deferral.",
+          "PrefetchCount boosts throughput by fetching batches into client memory, BUT if LockDuration expires while messages sit in the prefetch buffer, they redeliver and hit MaxDeliveryCount -> DLQ!",
+          "Auto-Forwarding chains queues/topics together inside the same namespace (up to 4 hops) — great for decoupling fan-out or consolidating DLQs into one central monitoring queue."
+        ],
+        "limitsToRemember": [
+          "Standard max queue/topic size: 1 GB–5 GB (up to 80 GB with Partitioning); Premium: up to 80 GB per entity.",
+          "Default MaxDeliveryCount = 10 before auto-moving to $DeadLetterQueue.",
+          "ScheduledEnqueueTimeUtc enables delayed execution (e.g., retry backoff or reminder workflows) without polling.",
+          "AMQP 1.0 (ports 5671/5672) is preferred for persistent duplex connections; HTTPS (443) or AMQP-over-WebSockets (443) works across strict firewalls."
+        ]
+      }
+    },
+    {
+      "id": "azure-functions",
+      "name": "Azure Functions",
+      "shortName": "Functions",
+      "icon": "bolt",
+      "color": "#F2C811",
+      "tagline": "Event-Driven Serverless Compute & Durable Stateful Orchestrations",
+      "officialDocs": "https://learn.microsoft.com/en-us/azure/azure-functions/functions-overview",
+      "youtubeQueries": [
+        {
+          "title": "Azure Functions Official Overview (Serverless Compute)",
+          "query": "Azure Functions overview Microsoft Azure kYyAxg7wYwM",
+          "videoId": "kYyAxg7wYwM",
+          "level": "Foundation",
+          "durationHint": "Official Overview"
+        },
+        {
+          "title": "Explore Azure Functions | AZ-204 Official Series",
+          "query": "Explore Azure Functions AZ-204 Episode 6 84N3U_34UCo",
+          "videoId": "84N3U_34UCo",
+          "level": "Production",
+          "durationHint": "AZ-204 Deep Dive"
+        },
+        {
+          "title": "Azure Durable Functions & Isolated Worker Model",
+          "query": "Azure Durable Functions stateful patterns Microsoft Azure",
+          "level": "Enterprise",
+          "durationHint": "Durable Patterns"
+        }
+      ],
+      "fresherGuide": {
+        "mentalModel": "Think of Azure Functions as small, single-purpose event-driven code units ('Functions-as-a-Service') where Azure manages servers and scaling. Every function has exactly 1 Trigger (what wakes it up: HTTP, Timer, Queue, Service Bus, Event Grid, Event Hub) and 0+ Input/Output Bindings (declarative connections to data).",
+        "coreConcepts": [
+          "Triggers vs Bindings: Triggers invoke the function and provide payload; Bindings declaratively read/write Blob, Cosmos DB, Service Bus without boilerplate SDK setup.",
+          "Cold Start: Delay when scaling from 0 instances in Consumption plan (loading runtime + dependencies). Mitigated by Flex Consumption (Always Ready), Premium Plan (pre-warmed instances), or Dedicated Plan.",
+          "Scale Controller: Monitors event source metrics (queue length, HTTP latency, Event Hub lag) and adds/removes worker instances automatically.",
+          "Durable Functions: Extension built on Azure Storage / Netherite / MSSQL using Event Sourcing to write stateful workflows in code (Orchestrator + Activity + Entity functions)."
+        ],
+        "starterExample": "@app.service_bus_queue_trigger(arg_name='msg', queue_name='orders', connection='SB_CONN')\ndef process_order(msg: func.ServiceBusMessage):\n    payload = json.loads(msg.get_body().decode('utf-8'))\n    logging.info('Processed order %s', payload['id'])"
+      },
+      "cheatsheet": {
+        "skuComparison": [
+          { "feature": "Consumption", "scale": "0 to 200 instances", "vnet": "No", "timeout": "5 min (max 10 min)" },
+          { "feature": "Flex Consumption", "scale": "0 to 1000, Always Ready instances", "vnet": "Yes (Native VNET)", "timeout": "Configurable (no hard 10m cap)" },
+          { "feature": "Elastic Premium (EP1-EP3)", "scale": "1+ pre-warmed (no cold start)", "vnet": "Yes (VNET + Private Endpoint)", "timeout": "30 min default (unbounded)" },
+          { "feature": "Dedicated (App Service) / ACA", "scale": "Manual / Autoscale / KEDA", "vnet": "Yes", "timeout": "Unbounded" }
+        ],
+        "interviewGold": [
+          "Durable Functions Orchestrators MUST be deterministic! Never call DateTime.Now, Guid.NewGuid(), random(), or direct I/O/HTTP inside an Orchestrator — use context.CurrentUtcDateTime, context.NewGuid(), and delegate all I/O to Activity Functions because the orchestrator replays history!",
+          "6 Durable Functions Patterns: Function Chaining, Fan-out/Fan-in, Async HTTP APIs, Monitor, Human Interaction (WaitForExternalEvent + DurableTimer), and Aggregator (Durable Entities).",
+          ".NET Isolated Worker Model decouples your app process from the Azure Functions host process (supports .NET 8/9/10+, full DI/middleware control; In-Process model is retiring Nov 2026).",
+          "Always configure FUNCTIONS_WORKER_PROCESS_COUNT / maxConcurrentCalls in host.json carefully to prevent downstream DB connection pool exhaustion or SNAT port exhaustion (use HttpClientFactory / singleton clients!).",
+          "For Event Hubs / Service Bus triggers, Azure Functions checks checkpointing/locks automatically — throwing an unhandled exception abandons the Service Bus message (triggering retry -> DLQ), whereas Event Hubs advances checkpoint only on success (depending on batch error handling)."
+        ],
+        "limitsToRemember": [
+          "Consumption plan default timeout: 5 min (max 10 min); Premium & Dedicated: 30 min default, configurable to unbounded (HTTP trigger still capped at 230 sec by Azure Load Balancer!).",
+          "Always reuse static/singleton SDK clients (HttpClient, ServiceBusClient, CosmosClient) across invocations to avoid SNAT port exhaustion.",
+          "Host.json controls batchSize, maxConcurrentCalls, maxAutoLockRenewalDuration, and retry policies globally."
+        ]
+      }
+    },
+    {
+      "id": "event-grid",
+      "name": "Azure Event Grid",
+      "shortName": "Event Grid",
+      "icon": "broadcast",
+      "color": "#00B294",
+      "tagline": "Serverless Pub/Sub Event Routing & MQTT Broker at Massive Scale",
+      "officialDocs": "https://learn.microsoft.com/en-us/azure/event-grid/overview",
+      "youtubeQueries": [
+        {
+          "title": "Azure Event Grid Official Overview & Event-Driven Architecture",
+          "query": "Azure Event Grid overview event driven architecture Microsoft",
+          "level": "Foundation",
+          "durationHint": "Official Overview"
+        },
+        {
+          "title": "AZ-204: Azure Event Grid Routing, Filtering & CloudEvents",
+          "query": "Explore Azure Event Grid AZ-204 Episode 24 Microsoft",
+          "level": "Production",
+          "durationHint": "AZ-204 Deep Dive"
+        },
+        {
+          "title": "Event Grid Namespaces: Pull Delivery & MQTT Broker",
+          "query": "Azure Event Grid Namespaces Pull Delivery MQTT Microsoft",
+          "level": "Enterprise",
+          "durationHint": "Namespaces & MQTT"
+        }
+      ],
+      "fresherGuide": {
+        "mentalModel": "Think of Azure Event Grid as a reactive nervous system / doorbell for Azure. Instead of your app polling Blob Storage every 5 seconds asking 'is there a new file?', Blob Storage fires an Event Grid notification the millisecond a file lands, pushing it directly to a Function, Logic App, or Webhook.",
+        "coreConcepts": [
+          "Event vs Message: An Event is a lightweight fact that happened ('BlobCreated', max 1 MB, no heavy payload); a Message (Service Bus) is a raw command/data contract with transactional expectations.",
+          "Topic Types: System Topics (built-in Azure events like Blob Storage, Resource Groups, Key Vault), Custom Topics (your app emits events), Partner Topics (SaaS like Auth0/SAP), and Domains (multi-tenant management of thousands of topics).",
+          "Push vs Pull Delivery: Classic Event Grid pushes events to webhooks/Functions/Queues; Event Grid Namespaces (Standard) also supports Pull delivery (HTTP lock/ack/reject/release) + MQTT v3.1.1/v5.0 broker!",
+          "Schemas: CloudEvents v1.0 (CNCF open standard — preferred for portability) vs Event Grid Schema."
+        ],
+        "starterExample": "{\n  \"specversion\": \"1.0\",\n  \"type\": \"com.acme.Order.Created\",\n  \"source\": \"/orders/us-east\",\n  \"id\": \"evt-98421\",\n  \"time\": \"2026-04-12T10:15:30Z\",\n  \"datacontenttype\": \"application/json\",\n  \"data\": { \"orderId\": \"ORD-1001\", \"amount\": 249.50 }\n}"
+      },
+      "cheatsheet": {
+        "skuComparison": [
+          { "feature": "Delivery Model", "basic": "Push only (Custom/System/Domain Topics)", "namespace": "Push + Pull HTTP + MQTT v3.1.1/v5.0 Broker" },
+          { "feature": "Max Event Size", "basic": "1 MB (billed per 64 KB chunk)", "namespace": "1 MB (Throughput Units)" },
+          { "feature": "Guarantee", "basic": "At-least-once (24h exponential retry)", "namespace": "At-least-once + Lock/Ack/Release/Reject" },
+          { "feature": "Filtering", "basic": "Subject prefix/suffix, EventType, Advanced filters", "namespace": "Topic Spaces + Dynamic Routing + Advanced filters" },
+          { "feature": "DLQ", "basic": "Blob Storage container", "namespace": "Blob Storage + Pull dead-lettering" }
+        ],
+        "interviewGold": [
+          "Event Grid is NOT a FIFO ordered broker and NOT for big-data streaming. Events can arrive out of order; handlers MUST be idempotent.",
+          "Webhook Validation Handshake: Custom HTTP endpoints subscribing to Event Grid MUST respond to SubscriptionValidationEvent (echoing validationCode) or CloudEvents HTTP OPTIONS abuse-protection header before receiving events.",
+          "Retry Policy: Default exponential backoff up to 24 hours (30 attempts max, configurable maxEventsPerBatch and maxDeliveryAttempts). If all retries fail (or TTL expires), events drop unless Dead-Lettering to Blob Storage is explicitly enabled!",
+          "Storage Queues / Service Bus as Event Grid Subscribers: When traffic spikes could overwhelm a downstream SQL DB or Function, route Event Grid -> Service Bus Queue / Storage Queue first to buffer and level the load (Queue-Based Load Leveling).",
+          "Use Event Grid Domains when building multi-tenant SaaS where each customer gets an isolated sub-topic under 1 shared endpoint and RBAC/auth boundary."
+        ],
+        "limitsToRemember": [
+          "Throughput: 10M+ events/sec per region; 5,000 events/sec per custom topic default.",
+          "Max event payload: 1 MB (anything larger -> upload to Blob Storage and send Blob URL in Event Grid data = Claim-Check pattern).",
+          "Max retry duration: 24 hours (1440 minutes)."
+        ]
+      }
+    },
+    {
+      "id": "event-hubs",
+      "name": "Azure Event Hubs",
+      "shortName": "Event Hubs",
+      "icon": "stream",
+      "color": "#8661C5",
+      "tagline": "Hyper-Scale Real-Time Event Streaming & Apache Kafka-Compatible Ingestion",
+      "officialDocs": "https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-about",
+      "youtubeQueries": [
+        {
+          "title": "Azure Event Hubs Official Overview & Streaming Architecture",
+          "query": "Azure Event Hubs overview streaming Microsoft Azure",
+          "level": "Foundation",
+          "durationHint": "Official Overview"
+        },
+        {
+          "title": "AZ-204: Azure Event Hubs Partitions, Consumer Groups & Checkpointing",
+          "query": "Explore Azure Event Hubs AZ-204 Episode 25 Microsoft",
+          "level": "Production",
+          "durationHint": "AZ-204 Deep Dive"
+        },
+        {
+          "title": "Event Hubs for Apache Kafka, Capture & Dedicated Clusters",
+          "query": "Azure Event Hubs Kafka Capture Dedicated Microsoft",
+          "level": "Enterprise",
+          "durationHint": "Big Data & Kafka"
+        }
+      ],
+      "fresherGuide": {
+        "mentalModel": "Think of Azure Event Hubs as an ultra-high-speed highway / append-only commit log (like Apache Kafka). Producers push millions of telemetry events/sec into parallel lanes (Partitions). Multiple independent Consumer Groups read the same stream at their own pace using bookmarks (Offsets/Checkpoints) — reading an event does NOT delete it!",
+        "coreConcepts": [
+          "Partitions: Ordered append-only shards inside an Event Hub. Ordering is ONLY guaranteed within a single partition (via PartitionKey). More partitions = higher consumer parallelism.",
+          "Consumer Groups: Independent views of the entire stream (e.g., $Default for Stream Analytics, 'ml-scoring' for Databricks, 'audit' for Functions). Rule of thumb: max 1 active reader per partition per consumer group (Epoch ownership).",
+          "Offset & Checkpointing: Offset is a cursor position in a partition. Consumers save checkpoints (typically in Azure Blob Storage via EventProcessorClient) so restarts resume without re-reading from time zero.",
+          "Retention & Capture: Events remain stored for 1–7 days (Standard) or up to 90 days (Premium/Dedicated). Event Hubs Capture automatically dumps Avro/Parquet micro-batches into Blob Storage / ADLS Gen2 with zero code."
+        ],
+        "starterExample": "async with EventHubProducerClient.from_connection_string(conn, eventhub_name='telemetry') as producer:\n    batch = await producer.create_batch(partition_key='device-42')\n    batch.add(EventData('{\"temp\": 74.2}'))\n    await producer.send_batch(batch)"
+      },
+      "cheatsheet": {
+        "skuComparison": [
+          { "feature": "Scaling Unit", "standard": "Throughput Units (TU: 1 MB/s in, 2 MB/s out)", "premium": "Processing Units (PU: isolated, predictable)", "dedicated": "Capacity Units (CU: single-tenant cluster)" },
+          { "feature": "Max Partitions / Hub", "standard": "32 (default limit)", "premium": "100", "dedicated": "1024+" },
+          { "feature": "Retention", "standard": "1–7 days", "premium": "1–90 days", "dedicated": "1–90 days" },
+          { "feature": "Apache Kafka Support", "standard": "Yes (port 9093)", "premium": "Yes", "dedicated": "Yes" },
+          { "feature": "Event Hubs Capture", "standard": "Yes (paid per TU)", "premium": "Included", "dedicated": "Included" },
+          { "feature": "VNET / Private Link", "standard": "No (IP Firewall only)", "premium": "Yes", "dedicated": "Yes" }
+        ],
+        "interviewGold": [
+          "Never use a single PartitionKey for all events ('hot partition') — it bottlenecks 1 partition at ~1 MB/s while other partitions sit idle!",
+          "Always match Consumer instance count <= Partition count per Consumer Group. Extra instances sit idle because EventProcessorClient gives each partition to at most 1 consumer per group.",
+          "Event Hubs has NO per-message Peek-Lock or Dead-Letter Queue! If a consumer fails on offset 500, it cannot 'skip and DLQ' inside Event Hubs — your consumer code must explicitly catch poison payloads, write them to a Side-DLQ (Service Bus/Blob), and advance the checkpoint.",
+          "Partition count CANNOT be decreased after creation (and in Standard/Premium increasing partitions breaks partition-key hash stability — size partitions upfront for peak load!).",
+          "Kafka migration is zero-code: point existing Kafka producers/consumers (Java/Spring/Spark) to `<namespace>.servicebus.windows.net:9093` with SASL_SSL + `$ConnectionString` or OAuth2/Entra ID."
+        ],
+        "limitsToRemember": [
+          "1 Throughput Unit (TU) = 1 MB/s or 1,000 events/s ingress; 2 MB/s or 4,096 events/s egress.",
+          "Max event / batch size: 1 MB (Standard) or up to 20 MB (Dedicated/certain configs — check SKU).",
+          "Max Consumer Groups: 20 (Standard), 100 (Premium), 1000 (Dedicated)."
+        ]
+      }
+    },
+    {
+      "id": "other-services",
+      "name": "Other Azure Integration Services",
+      "shortName": "APIM, ADF & More",
+      "icon": "layers",
+      "color": "#E81123",
+      "tagline": "API Management (APIM), Data Factory, Relay, Storage Queues, Integration Accounts & Security",
+      "officialDocs": "https://learn.microsoft.com/en-us/azure/architecture/reference-architectures/enterprise-integration/basic-enterprise-integration",
+      "youtubeQueries": [
+        {
+          "title": "Azure API Management (APIM) Official Overview",
+          "query": "Azure API Management overview fundamentals Microsoft Azure",
+          "level": "Foundation",
+          "durationHint": "APIM Overview"
+        },
+        {
+          "title": "Azure Data Factory vs Logic Apps vs Azure Functions",
+          "query": "Azure Data Factory overview pipelines Microsoft Azure",
+          "level": "Production",
+          "durationHint": "Data Integration"
+        },
+        {
+          "title": "Azure Integration Services End-to-End Enterprise Architecture",
+          "query": "Azure Integration Services architecture APIM Service Bus Logic Apps",
+          "level": "Enterprise",
+          "durationHint": "AIS Reference"
+        }
+      ],
+      "fresherGuide": {
+        "mentalModel": "Beyond Logic Apps, Service Bus, Functions, Event Grid, and Event Hubs, Azure Integration Services (AIS) relies on API Management (the secure front door / gateway for APIs), Azure Data Factory (bulk ETL/ELT batch data movement), Azure Relay (secure tunnel to on-prem without opening inbound firewall ports), and Storage Queues (cheap simple queues up to 500 TB).",
+        "coreConcepts": [
+          "Azure API Management (APIM): Gateway (runtime proxy), Management Plane (ARM/Portal), Developer Portal. Applies XML policies (inbound, backend, outbound, on-error) for JWT validation, rate-limiting, caching, XML-to-JSON transform, and circuit breaking.",
+          "Azure Data Factory (ADF): Batch & hybrid ETL/ELT orchestration (Copy Activity, Mapping Data Flows, Self-Hosted Integration Runtime for on-prem DBs). Not for real-time sub-second APIs.",
+          "Azure Relay (Hybrid Connections / WCF Relay): Connects Azure cloud services to on-premises internal services via outbound WebSocket ports (443) — zero inbound firewall rules needed.",
+          "Azure Storage Queues vs Service Bus: Storage Queues cost pennies, store up to 500 TB, support 64 KB messages (up to 7 days TTL default), but lack FIFO sessions, topics, transactions, and AMQP."
+        ],
+        "starterExample": "<policies>\n  <inbound>\n    <validate-jwt header-name=\"Authorization\" failed-validation-httpcode=\"401\">\n      <openid-config url=\"https://login.microsoftonline.com/{tenant}/v2.0/.well-known/openid-configuration\" />\n    </validate-jwt>\n    <rate-limit-by-key calls=\"100\" renewal-period=\"60\" counter-key=\"@(context.Subscription.Id)\" />\n  </inbound>\n</policies>"
+      },
+      "cheatsheet": {
+        "skuComparison": [
+          { "feature": "APIM Consumption", "useCase": "Serverless/micro-billing, cold start, no VNET" },
+          { "feature": "APIM Developer / Basic v2 / Standard v2", "useCase": "Dev/Test or VNET-integrated mid-tier without ASE overhead" },
+          { "feature": "APIM Premium / Premium v2", "useCase": "Multi-region active-active, VNET injection, Self-Hosted Gateway, Availability Zones" },
+          { "feature": "Integration Account (B2B)", "useCase": "X12, EDIFACT, AS2, RosettaNet, XSLT/Liquid maps & XML schemas for Logic Apps" },
+          { "feature": "Azure Container Apps (ACA)", "useCase": "KEDA-driven integration microservices (Dapr, custom workers) scaling to 0 on Service Bus/Kafka lag" }
+        ],
+        "interviewGold": [
+          "APIM Self-Hosted Gateway lets you run the APIM data-plane container inside on-prem Kubernetes/OpenShift or AWS while managing policies centrally from Azure!",
+          "Use APIM Policy Fragments to share reusable JWT validation, CORS, and correlation-ID policies across 100+ APIs without duplication.",
+          "Never confuse Azure Data Factory (bulk batch ETL/ELT GBs-to-TBs, columnar transforms) with Logic Apps (control-flow/API/B2B transactional orchestration per message).",
+          "Security Trinity for AIS: Microsoft Entra ID Managed Identities (zero secrets in config) + Azure Key Vault (only for 3rd-party API keys/certs) + Private Endpoints + VNET Integration.",
+          "Storage Queue max message size is 64 KB (Base64 encoded -> ~48 KB raw); if a queue grows >80 GB or needs >7 days retention or cheap backlog buffering, Storage Queue beats Service Bus on cost."
+        ],
+        "limitsToRemember": [
+          "APIM Consumption timeout: 230 seconds (Azure Load Balancer limit); policies execute strictly in order: inbound -> backend -> outbound -> on-error.",
+          "Azure Storage Queue max message size: 64 KB; max queue capacity: 500 TB.",
+          "On-Premises Data Gateway (OPDG) vs Self-Hosted IR (ADF) vs Hybrid Connection (Relay/App Service): know which bridges Logic Apps, ADF, and Functions/APIs to on-prem!"
+        ]
+      }
+    }
+  ]
+}
