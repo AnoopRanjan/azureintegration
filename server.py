@@ -144,6 +144,95 @@ def retrieve_rag(query: str, top_k: int = 4) -> list:
     return [{"confidence": round(conf, 3), "doc": doc} for conf, doc in scores[:top_k]]
 
 
+def _parse_duration_seconds(text: str) -> int:
+    """Convert 'HH:MM:SS' or 'MM:SS' duration string into total seconds."""
+    if not text or not isinstance(text, str):
+        return 0
+    parts = [p.strip() for p in text.strip().split(":") if p.strip().isdigit()]
+    if not parts:
+        return 0
+    vals = [int(p) for p in parts]
+    if len(vals) == 3:
+        return vals[0] * 3600 + vals[1] * 60 + vals[2]
+    if len(vals) == 2:
+        return vals[0] * 60 + vals[1]
+    return vals[0]
+
+
+def _extract_yt_initial_data(page_html: str) -> dict | None:
+    m = re.search(r"var\s+ytInitialData\s*=\s*(\{.*?\});\s*</script>", page_html, re.S)
+    if not m:
+        m = re.search(r"ytInitialData\s*=\s*(\{.*?\});", page_html, re.S)
+    if not m:
+        return None
+    try:
+        return json.loads(m.group(1))
+    except Exception:
+        return None
+
+
+def _walk_yt_renderers(node, videos: list, playlists: list):
+    if isinstance(node, dict):
+        if "videoRenderer" in node:
+            vr = node["videoRenderer"]
+            vid = vr.get("videoId")
+            dur_txt = (vr.get("lengthText") or {}).get("simpleText", "")
+            title_runs = (vr.get("title") or {}).get("runs") or []
+            title = "".join(r.get("text", "") for r in title_runs)
+            owner_runs = (vr.get("ownerText") or {}).get("runs") or []
+            channel = "".join(r.get("text", "") for r in owner_runs)
+            if vid and dur_txt:
+                videos.append({
+                    "video_id": vid,
+                    "title": title,
+                    "channel": channel,
+                    "duration": dur_txt,
+                    "duration_sec": _parse_duration_seconds(dur_txt),
+                })
+        elif "playlistRenderer" in node:
+            pr = node["playlistRenderer"]
+            pid = pr.get("playlistId")
+            title = ((pr.get("title") or {}).get("simpleText")) or ""
+            owner_runs = (pr.get("longBylineText") or {}).get("runs") or []
+            channel = "".join(r.get("text", "") for r in owner_runs)
+            count = pr.get("videoCount", "")
+            if pid:
+                playlists.append({
+                    "playlist_id": pid,
+                    "title": title,
+                    "channel": channel,
+                    "video_count": count,
+                })
+        for v in node.values():
+            _walk_yt_renderers(v, videos, playlists)
+    elif isinstance(node, list):
+        for item in node:
+            _walk_yt_renderers(item, videos, playlists)
+
+
+def _channel_trust_bonus(channel: str, title: str) -> float:
+    hay = f"{channel} {title}".lower()
+    bonus = 0.0
+    for kw, w in [
+        ("microsoft azure", 5.0),
+        ("microsoft reactor", 5.0),
+        ("microsoft developer", 4.5),
+        ("microsoft learn", 4.5),
+        ("john savill", 4.5),
+        ("freecodecamp", 4.0),
+        ("adam marczak", 3.5),
+        ("stephen", 3.0),
+        ("microsoft", 3.0),
+        ("full course", 2.5),
+        ("master class", 2.5),
+        ("masterclass", 2.5),
+        ("deep dive", 2.0),
+    ]:
+        if kw in hay:
+            bonus += w
+    return bonus
+
+
 def _verify_youtube_oembed(video_id: str) -> dict | None:
     if not re.fullmatch(r"[A-Za-z0-9_-]{11}", video_id or ""):
         return None
@@ -164,8 +253,13 @@ def _verify_youtube_oembed(video_id: str) -> dict | None:
     return None
 
 
-def resolve_official_youtube(query: str, preferred_id: str = "") -> dict:
-    cache_key = f"{preferred_id}::{query}".strip().lower()
+def resolve_official_youtube(
+    query: str,
+    preferred_id: str = "",
+    min_minutes: int = 20,
+    prefer_playlist: bool = False,
+) -> dict:
+    cache_key = f"{preferred_id}::{min_minutes}::{prefer_playlist}::{query}".strip().lower()
     if cache_key in _CACHE["youtube"]:
         return _CACHE["youtube"][cache_key]
 
@@ -176,28 +270,87 @@ def resolve_official_youtube(query: str, preferred_id: str = "") -> dict:
             _CACHE["youtube"][cache_key] = verified
             return verified
 
+    min_seconds = max(600, min_minutes * 60)
+    headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
+
     try:
-        search_url = "https://www.youtube.com/results?" + urllib.parse.urlencode({"search_query": query})
-        with httpx.Client(timeout=8.0, follow_redirects=True) as client:
-            r = client.get(search_url, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"})
-            if r.status_code == 200:
-                candidates = []
-                for m in re.finditer(r'"videoId":"([A-Za-z0-9_-]{11})"', r.text):
-                    vid = m.group(1)
-                    if vid not in candidates:
-                        candidates.append(vid)
-                    if len(candidates) >= 6:
-                        break
-                for vid in candidates:
-                    verified = _verify_youtube_oembed(vid)
-                    if verified:
-                        verified["source"] = "Dynamic Official Resolver"
-                        _CACHE["youtube"][cache_key] = verified
-                        return verified
+        with httpx.Client(timeout=9.0, follow_redirects=True) as client:
+            # 1. If official playlist is requested, search YouTube Playlists (sp=EgIQAw%3D%3D)
+            if prefer_playlist:
+                pl_url = "https://www.youtube.com/results?" + urllib.parse.urlencode({"search_query": query, "sp": "EgIQAw=="})
+                rp = client.get(pl_url, headers=headers)
+                if rp.status_code == 200:
+                    data = _extract_yt_initial_data(rp.text)
+                    vids, pls = [], []
+                    if data:
+                        _walk_yt_renderers(data, vids, pls)
+                    pls.sort(key=lambda p: _channel_trust_bonus(p["channel"], p["title"]), reverse=True)
+                    if pls:
+                        best_pl = pls[0]
+                        res = {
+                            "playlist_id": best_pl["playlist_id"],
+                            "title": best_pl["title"] or query,
+                            "author": best_pl["channel"] or "Microsoft Official Playlist",
+                            "duration": f"Series ({best_pl.get('video_count') or 'Multi-Part'})",
+                            "is_full_course": True,
+                            "watch_url": f"https://www.youtube.com/playlist?list={best_pl['playlist_id']}",
+                            "source": "Official Full Course Playlist",
+                        }
+                        _CACHE["youtube"][cache_key] = res
+                        return res
+
+            # 2. Search with YouTube's >20 min filter (sp=EgIYAg==), then fallback to unfiltered search
+            all_videos = []
+            for sp_param in ["EgIYAg==", None]:
+                params = {"search_query": query}
+                if sp_param:
+                    params["sp"] = sp_param
+                r = client.get("https://www.youtube.com/results?" + urllib.parse.urlencode(params), headers=headers)
+                if r.status_code == 200:
+                    data = _extract_yt_initial_data(r.text)
+                    if data:
+                        vids, pls = [], []
+                        _walk_yt_renderers(data, vids, pls)
+                        all_videos.extend(vids)
+                if any(v["duration_sec"] >= min_seconds for v in all_videos):
+                    break
+
+            # Deduplicate and rank strongly in favor of full-course duration (>= min_seconds) + trusted channels
+            seen = set()
+            unique_vids = []
+            for v in all_videos:
+                if v["video_id"] not in seen and v["duration_sec"] >= 300:  # strictly skip Shorts / <5m clips
+                    seen.add(v["video_id"])
+                    unique_vids.append(v)
+
+            # Fallback to >= 180s only if zero >=5m candidates existed
+            if not unique_vids:
+                for v in all_videos:
+                    if v["video_id"] not in seen:
+                        seen.add(v["video_id"])
+                        unique_vids.append(v)
+
+            def score_candidate(v: dict) -> float:
+                d = v["duration_sec"]
+                meets_min = 25.0 if d >= min_seconds else (10.0 if d >= 900 else 0.0)
+                dur_score = min(15.0, d / 300.0)  # rewards 30m-75m+ courses
+                return meets_min + dur_score + _channel_trust_bonus(v["channel"], v["title"])
+
+            unique_vids.sort(key=score_candidate, reverse=True)
+
+            for v in unique_vids[:8]:
+                verified = _verify_youtube_oembed(v["video_id"])
+                if verified:
+                    verified["duration"] = v["duration"]
+                    verified["duration_sec"] = v["duration_sec"]
+                    verified["is_full_course"] = v["duration_sec"] >= 900
+                    verified["source"] = f"Full Course ({v['duration']})" if v["duration_sec"] >= 900 else f"Official ({v['duration']})"
+                    _CACHE["youtube"][cache_key] = verified
+                    return verified
     except Exception as exc:
         return {"video_id": None, "message": f"Offline or blocked network ({type(exc).__name__}). Use external YouTube link."}
 
-    return {"video_id": None, "message": "No embeddable video resolved automatically; click Open on YouTube."}
+    return {"video_id": None, "message": "No embeddable full-course video resolved automatically; click Open on YouTube."}
 
 
 def _invisible_search_proxy(query: str) -> list:
@@ -354,9 +507,14 @@ def api_readme_raw():
 
 @app.route("/api/youtube/resolve")
 def api_youtube_resolve():
-    query = request.args.get("q", "").strip() or "Azure Integration Services Microsoft Azure"
+    query = request.args.get("q", "").strip() or "Azure Integration Services full course Microsoft"
     preferred_id = request.args.get("video_id", "").strip()
-    return jsonify(resolve_official_youtube(query, preferred_id))
+    try:
+        min_minutes = int(request.args.get("min_minutes", "20"))
+    except ValueError:
+        min_minutes = 20
+    prefer_playlist = request.args.get("prefer_playlist", "false").lower() in ("1", "true", "yes")
+    return jsonify(resolve_official_youtube(query, preferred_id, min_minutes=min_minutes, prefer_playlist=prefer_playlist))
 
 
 @app.route("/api/bot/ask", methods=["POST"])

@@ -115,12 +115,15 @@
       <section id="tab-videos" class="tab-panel">
         <div class="panel-header">
           <div>
-            <h2>Official Microsoft Azure Video Theater</h2>
-            <p>Served via Python HTTP origin with dynamic YouTube oEmbed verification so official Microsoft Azure &amp; AZ-204 videos embed smoothly.</p>
+            <h2>Official Full-Course &amp; Masterclass Video Theater</h2>
+            <p>Automatically filters out short clips and resolves full-length official Microsoft Reactor, Microsoft Learn, AZ-204 &amp; Architect Masterclasses (20m–10h+) plus full series playlists.</p>
           </div>
           <div class="video-search-bar">
-            <input type="text" id="yt-custom-query" placeholder="Search any official Azure topic (e.g. Durable Functions, APIM Policies)..." />
-            <button id="yt-search-btn" class="btn-primary">Search Official Videos</button>
+            <input type="text" id="yt-custom-query" placeholder="Search full course (e.g. Durable Functions deep dive, APIM)..." />
+            <label style="display:inline-flex;align-items:center;gap:5px;font-size:0.78rem;color:var(--text-secondary);">
+              <input type="checkbox" id="yt-playlist-mode" /> Playlist
+            </label>
+            <button id="yt-search-btn" class="btn-primary">Find Full Course</button>
           </div>
         </div>
 

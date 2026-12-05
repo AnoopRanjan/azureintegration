@@ -49,10 +49,11 @@
         window.AISBot.init(data.kb_docs || []);
       }
 
-      // Preload first official video cleanly when user visits Videos tab or on demand
-      const firstSec = state.modules.sections[0];
-      if (firstSec?.youtubeQueries?.[0]) {
-        loadVideoItem(firstSec.id, 0, firstSec.youtubeQueries[0], false);
+      // Preload first full-course video when app boots
+      const firstFull = state.modules.fullCourses?.[0] || state.modules.sections[0]?.youtubeQueries?.[0];
+      if (firstFull) {
+        const keySec = state.modules.fullCourses?.[0] ? 'full' : state.modules.sections[0].id;
+        loadVideoItem(keySec, 0, firstFull, false);
       }
     } catch (err) {
       document.getElementById('roadmap-detail').innerHTML =
@@ -247,10 +248,22 @@
     window.AISDiagrams.bindInspector(canvas, inspector);
   }
 
-  /* Official YouTube Theater */
+  /* Official Full-Course YouTube Theater */
   function renderPlaylist() {
     const playlistEl = document.getElementById('video-playlist');
-    playlistEl.innerHTML = state.modules.sections.map(sec => `
+    const fullGroupHtml = (state.modules.fullCourses || []).length ? `
+      <div>
+        <div class="playlist-group-title">🎓 Complete Multi-Hour Courses &amp; Official Playlists</div>
+        ${state.modules.fullCourses.map((vq, idx) => `
+          <button class="playlist-item" data-vid-key="full-${idx}" data-sec="full" data-idx="${idx}">
+            <span class="playlist-item-title">🎓 ${escapeHtml(vq.title)}</span>
+            <span class="playlist-item-sub">${escapeHtml(vq.level)} • ${escapeHtml(vq.durationHint)}</span>
+          </button>
+        `).join('')}
+      </div>
+    ` : '';
+
+    const sectionsHtml = state.modules.sections.map(sec => `
       <div>
         <div class="playlist-group-title">${escapeHtml(sec.name)}</div>
         ${sec.youtubeQueries.map((vq, idx) => `
@@ -262,10 +275,16 @@
       </div>
     `).join('');
 
+    playlistEl.innerHTML = fullGroupHtml + sectionsHtml;
+
     playlistEl.querySelectorAll('.playlist-item').forEach(item => {
       item.addEventListener('click', () => {
         const secId = item.getAttribute('data-sec');
         const idx = parseInt(item.getAttribute('data-idx'), 10);
+        if (secId === 'full' && state.modules.fullCourses?.[idx]) {
+          loadVideoItem('full', idx, state.modules.fullCourses[idx], true);
+          return;
+        }
         const sec = state.modules.sections.find(s => s.id === secId);
         if (sec?.youtubeQueries[idx]) {
           loadVideoItem(secId, idx, sec.youtubeQueries[idx], true);
@@ -277,10 +296,19 @@
   function bindVideoSearch() {
     const input = document.getElementById('yt-custom-query');
     const btn = document.getElementById('yt-search-btn');
+    const plToggle = document.getElementById('yt-playlist-mode');
     const run = () => {
       const q = input.value.trim();
       if (!q) return;
-      loadVideoItem('custom', 0, { title: `Official Search: ${q}`, query: `${q} Microsoft Azure official`, level: 'Custom Search', durationHint: 'YouTube' }, true);
+      const preferPlaylist = Boolean(plToggle && plToggle.checked);
+      loadVideoItem('custom', 0, {
+        title: `Full Course Search: ${q}`,
+        query: `${q} full course OR deep dive Microsoft Azure`,
+        level: preferPlaylist ? 'Official Playlist' : 'Full Course (20m+)',
+        durationHint: 'YouTube',
+        minMinutes: 20,
+        preferPlaylist
+      }, true);
     };
     btn.addEventListener('click', run);
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') run(); });
@@ -299,29 +327,41 @@
     const extEl = document.getElementById('active-video-ext');
 
     titleEl.textContent = vq.title;
-    descEl.textContent = 'Resolving verified embeddable official YouTube stream via Python backend...';
-    wrap.innerHTML = `<div class="player-placeholder">Loading official Azure video stream...</div>`;
+    descEl.textContent = 'Resolving full-course official YouTube stream (>20m / full playlist) via Python backend...';
+    wrap.innerHTML = `<div class="player-placeholder">Resolving full-course official video...</div>`;
 
     try {
-      const params = new URLSearchParams({ q: vq.query });
+      const params = new URLSearchParams({
+        q: vq.query,
+        min_minutes: String(vq.minMinutes || 20),
+        prefer_playlist: vq.preferPlaylist ? 'true' : 'false'
+      });
       if (vq.videoId) params.set('video_id', vq.videoId);
       const resp = await fetch(`/api/youtube/resolve?${params.toString()}`);
       const data = await resp.json();
 
-      if (data.video_id) {
+      if (data.playlist_id) {
+        const ap = autoplay ? '&autoplay=1' : '';
+        const embedUrl = `https://www.youtube-nocookie.com/embed/videoseries?list=${encodeURIComponent(data.playlist_id)}&rel=0&modestbranding=1${ap}`;
+        wrap.innerHTML = `<iframe src="${embedUrl}" title="${escapeHtml(data.title || vq.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+        titleEl.textContent = data.title || vq.title;
+        descEl.textContent = `${data.author || 'Microsoft Official'} • ${data.duration || 'Full Playlist'} • ${data.source}`;
+        extEl.href = data.watch_url || `https://www.youtube.com/playlist?list=${data.playlist_id}`;
+      } else if (data.video_id) {
         const ap = autoplay ? '&autoplay=1' : '';
         const embedUrl = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(data.video_id)}?rel=0&modestbranding=1${ap}`;
         wrap.innerHTML = `<iframe src="${embedUrl}" title="${escapeHtml(data.title || vq.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
         titleEl.textContent = data.title || vq.title;
-        descEl.textContent = `${data.author || 'Microsoft Azure Official'} • Verified via YouTube oEmbed (${data.source})`;
+        const durBadge = data.duration ? ` • ⏱ ${data.duration}` : '';
+        descEl.textContent = `${data.author || 'Microsoft Azure Official'}${durBadge} • Verified (${data.source})`;
         extEl.href = data.watch_url || `https://www.youtube.com/watch?v=${data.video_id}`;
       } else {
-        const searchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(vq.query)}`;
+        const searchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(vq.query)}&sp=EgIYAg%253D%253D`;
         wrap.innerHTML = `
           <div class="player-placeholder">
-            <p><strong>Direct YouTube search ready:</strong> ${escapeHtml(vq.title)}</p>
-            <p class="muted-sm">Live YouTube video resolution was offline or filtered in this environment. Click below to watch directly on YouTube.</p>
-            <a href="${searchUrl}" target="_blank" rel="noopener" class="btn-primary">Watch "${escapeHtml(vq.title)}" on YouTube ↗</a>
+            <p><strong>Full-Course YouTube Search Ready:</strong> ${escapeHtml(vq.title)}</p>
+            <p class="muted-sm">Live YouTube video resolution was offline or filtered in this environment. Click below to open full-length (>20 min) official courses directly on YouTube.</p>
+            <a href="${searchUrl}" target="_blank" rel="noopener" class="btn-primary">Watch Full Course "${escapeHtml(vq.title)}" on YouTube ↗</a>
           </div>`;
         descEl.textContent = data.message || 'Fallback link ready.';
         extEl.href = searchUrl;

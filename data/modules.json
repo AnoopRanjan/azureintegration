@@ -1,6 +1,36 @@
 {
   "title": "Azure Integration Engineer Mastery Roadmap",
   "subtitle": "From Fresh CS Graduate to Principal Integration Architect (0–20 Years)",
+  "fullCourses": [
+    {
+      "title": "AZ-204 Developing Solutions for Microsoft Azure — Complete Full Course",
+      "query": "AZ-204 Developing Solutions for Microsoft Azure full course freeCodeCamp",
+      "level": "Complete Course",
+      "durationHint": "Multi-Hour Full Course",
+      "minMinutes": 120
+    },
+    {
+      "title": "Azure Integration Services End-to-End Masterclass (AIS)",
+      "query": "Azure Integration Services full course Logic Apps Service Bus APIM",
+      "level": "AIS Masterclass",
+      "durationHint": "Full Course (1h+)",
+      "minMinutes": 35
+    },
+    {
+      "title": "Microsoft Azure Master Class — Architecture & Messaging (John Savill)",
+      "query": "John Savill Azure Master Class v2 messaging integration",
+      "level": "Architect Masterclass",
+      "durationHint": "Masterclass (1h+)",
+      "minMinutes": 40
+    },
+    {
+      "title": "Microsoft Learn Official AZ-204 Developer Playlist",
+      "query": "AZ-204 Develop solutions for Microsoft Azure playlist Microsoft",
+      "level": "Official Playlist",
+      "durationHint": "Full Video Series",
+      "preferPlaylist": true
+    }
+  ],
   "tracks": [
     {
       "id": "fresher",
@@ -32,22 +62,32 @@
       "officialDocs": "https://learn.microsoft.com/en-us/azure/logic-apps/logic-apps-overview",
       "youtubeQueries": [
         {
-          "title": "Azure Logic Apps Official Overview & Architecture",
-          "query": "Azure Logic Apps overview Microsoft Azure official",
-          "level": "Foundation",
-          "durationHint": "Official Overview"
+          "title": "Level Up with Azure Integration Services (Microsoft Reactor Full Session)",
+          "query": "Level up with Azure Integration Services Microsoft Reactor",
+          "level": "Foundation → Prod",
+          "durationHint": "Full Workshop (45m+)",
+          "minMinutes": 20
         },
         {
-          "title": "Logic Apps Standard vs Consumption Deep Dive",
-          "query": "Azure Logic Apps Standard vs Consumption Microsoft Azure",
+          "title": "Azure Logic Apps Full Course & Enterprise Workflows",
+          "query": "Azure Logic Apps full course tutorial",
+          "level": "Foundation → Senior",
+          "durationHint": "Full Course (1h+)",
+          "minMinutes": 25
+        },
+        {
+          "title": "Logic Apps Standard Deep Dive & DevOps CI/CD (Microsoft)",
+          "query": "Azure Logic Apps Standard deep dive CI CD Microsoft",
           "level": "Production",
-          "durationHint": "Architecture"
+          "durationHint": "Deep Dive (30m+)",
+          "minMinutes": 15
         },
         {
-          "title": "Enterprise B2B EDI, XSLT & Integration Accounts in Logic Apps",
-          "query": "Azure Logic Apps B2B EDI Integration Account Microsoft",
+          "title": "Enterprise B2B EDI, AS2, XSLT & Integration Accounts",
+          "query": "Azure Logic Apps B2B EDI Integration Account tutorial",
           "level": "Enterprise",
-          "durationHint": "B2B & Enterprise"
+          "durationHint": "B2B Masterclass (20m+)",
+          "minMinutes": 15
         }
       ],
       "fresherGuide": {
@@ -94,22 +134,32 @@
       "officialDocs": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-messaging-overview",
       "youtubeQueries": [
         {
-          "title": "Azure Service Bus Official Messaging Overview",
-          "query": "Azure Service Bus overview queues topics Microsoft Azure",
-          "level": "Foundation",
-          "durationHint": "Official Overview"
+          "title": "Azure Service Bus Deep Dive Masterclass (John Savill)",
+          "query": "John Savill Azure Service Bus deep dive",
+          "level": "Foundation → Architect",
+          "durationHint": "Masterclass (45m+)",
+          "minMinutes": 20
         },
         {
-          "title": "Service Bus Sessions, Dead-Lettering & Transactions",
-          "query": "Azure Service Bus sessions dead letter queue Microsoft",
+          "title": "Develop Message-Based Solutions (Microsoft Reactor AZ-204)",
+          "query": "Microsoft Reactor Develop message-based solutions Azure Service Bus",
+          "level": "Foundation → Prod",
+          "durationHint": "Official Workshop (45m+)",
+          "minMinutes": 25
+        },
+        {
+          "title": "Azure Service Bus Full Course: Queues, Topics, Sessions & DLQ",
+          "query": "Azure Service Bus full course tutorial queues topics",
           "level": "Production",
-          "durationHint": "Patterns"
+          "durationHint": "Full Course (45m+)",
+          "minMinutes": 20
         },
         {
-          "title": "Enterprise Messaging: Service Bus Premium & Geo-DR",
-          "query": "Azure Service Bus Premium Geo Disaster Recovery Microsoft",
+          "title": "Enterprise Messaging & Event-Driven Patterns on Azure",
+          "query": "Azure Service Bus Event Grid Event Hubs architecture deep dive",
           "level": "Enterprise",
-          "durationHint": "Architecture"
+          "durationHint": "Architecture (30m+)",
+          "minMinutes": 20
         }
       ],
       "fresherGuide": {
@@ -156,24 +206,32 @@
       "officialDocs": "https://learn.microsoft.com/en-us/azure/azure-functions/functions-overview",
       "youtubeQueries": [
         {
-          "title": "Azure Functions Official Overview (Serverless Compute)",
-          "query": "Azure Functions overview Microsoft Azure kYyAxg7wYwM",
-          "videoId": "kYyAxg7wYwM",
-          "level": "Foundation",
-          "durationHint": "Official Overview"
+          "title": "AZ-204 Full Course: Azure Functions & Serverless (Complete)",
+          "query": "AZ-204 Azure Developer full course Azure Functions",
+          "level": "Foundation → Senior",
+          "durationHint": "Full Course (2h+)",
+          "minMinutes": 45
         },
         {
-          "title": "Explore Azure Functions | AZ-204 Official Series",
-          "query": "Explore Azure Functions AZ-204 Episode 6 84N3U_34UCo",
-          "videoId": "84N3U_34UCo",
+          "title": "Develop Azure Functions Workshop (Microsoft Reactor)",
+          "query": "Microsoft Reactor Develop Azure Functions workshop",
+          "level": "Foundation → Prod",
+          "durationHint": "Official Workshop (45m+)",
+          "minMinutes": 25
+        },
+        {
+          "title": "Azure Durable Functions Deep Dive & Saga Patterns",
+          "query": "Azure Durable Functions deep dive tutorial",
           "level": "Production",
-          "durationHint": "AZ-204 Deep Dive"
+          "durationHint": "Deep Dive (30m+)",
+          "minMinutes": 20
         },
         {
-          "title": "Azure Durable Functions & Isolated Worker Model",
-          "query": "Azure Durable Functions stateful patterns Microsoft Azure",
+          "title": "Azure Functions Isolated Worker & Flex Consumption",
+          "query": "Azure Functions isolated worker Flex Consumption deep dive Microsoft",
           "level": "Enterprise",
-          "durationHint": "Durable Patterns"
+          "durationHint": "Modern Runtime (25m+)",
+          "minMinutes": 15
         }
       ],
       "fresherGuide": {
@@ -217,22 +275,32 @@
       "officialDocs": "https://learn.microsoft.com/en-us/azure/event-grid/overview",
       "youtubeQueries": [
         {
-          "title": "Azure Event Grid Official Overview & Event-Driven Architecture",
-          "query": "Azure Event Grid overview event driven architecture Microsoft",
-          "level": "Foundation",
-          "durationHint": "Official Overview"
+          "title": "Develop Event-Based Solutions (Microsoft Reactor AZ-204)",
+          "query": "Microsoft Reactor Develop event-based solutions Azure Event Grid",
+          "level": "Foundation → Prod",
+          "durationHint": "Official Workshop (45m+)",
+          "minMinutes": 25
         },
         {
-          "title": "AZ-204: Azure Event Grid Routing, Filtering & CloudEvents",
-          "query": "Explore Azure Event Grid AZ-204 Episode 24 Microsoft",
-          "level": "Production",
-          "durationHint": "AZ-204 Deep Dive"
+          "title": "Azure Event Grid Complete Tutorial & Event-Driven Architecture",
+          "query": "Azure Event Grid full course tutorial architecture",
+          "level": "Foundation → Senior",
+          "durationHint": "Full Tutorial (25m+)",
+          "minMinutes": 15
         },
         {
-          "title": "Event Grid Namespaces: Pull Delivery & MQTT Broker",
-          "query": "Azure Event Grid Namespaces Pull Delivery MQTT Microsoft",
+          "title": "Event Grid Namespaces, Pull Delivery & MQTT Broker Deep Dive",
+          "query": "Azure Event Grid Namespaces MQTT broker Microsoft",
           "level": "Enterprise",
-          "durationHint": "Namespaces & MQTT"
+          "durationHint": "Namespaces & MQTT (25m+)",
+          "minMinutes": 15
+        },
+        {
+          "title": "Serverless Event-Driven Microservices on Azure (Reactor)",
+          "query": "Event driven architecture Azure Event Grid Microsoft Reactor",
+          "level": "Enterprise",
+          "durationHint": "Architecture (30m+)",
+          "minMinutes": 20
         }
       ],
       "fresherGuide": {
@@ -277,22 +345,32 @@
       "officialDocs": "https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-about",
       "youtubeQueries": [
         {
-          "title": "Azure Event Hubs Official Overview & Streaming Architecture",
-          "query": "Azure Event Hubs overview streaming Microsoft Azure",
-          "level": "Foundation",
-          "durationHint": "Official Overview"
+          "title": "Integrate Event Hubs With Serverless Functions (Microsoft Reactor)",
+          "query": "Microsoft Reactor Azure Event Hubs serverless functions",
+          "level": "Foundation → Prod",
+          "durationHint": "Official Workshop (45m+)",
+          "minMinutes": 25
         },
         {
-          "title": "AZ-204: Azure Event Hubs Partitions, Consumer Groups & Checkpointing",
-          "query": "Explore Azure Event Hubs AZ-204 Episode 25 Microsoft",
+          "title": "Azure Event Hubs Deep Dive: Partitions, Consumer Groups & Capture",
+          "query": "Azure Event Hubs deep dive tutorial partitions consumer groups",
           "level": "Production",
-          "durationHint": "AZ-204 Deep Dive"
+          "durationHint": "Deep Dive (25m+)",
+          "minMinutes": 15
         },
         {
-          "title": "Event Hubs for Apache Kafka, Capture & Dedicated Clusters",
-          "query": "Azure Event Hubs Kafka Capture Dedicated Microsoft",
+          "title": "Event Hubs for Apache Kafka & Real-Time Streaming",
+          "query": "Azure Event Hubs Apache Kafka streaming tutorial",
           "level": "Enterprise",
-          "durationHint": "Big Data & Kafka"
+          "durationHint": "Kafka Streaming (25m+)",
+          "minMinutes": 15
+        },
+        {
+          "title": "Real-Time Data Streaming with Event Hubs & Stream Analytics",
+          "query": "Azure Event Hubs Stream Analytics full course",
+          "level": "Enterprise",
+          "durationHint": "Full Streaming Course (30m+)",
+          "minMinutes": 20
         }
       ],
       "fresherGuide": {
@@ -338,22 +416,32 @@
       "officialDocs": "https://learn.microsoft.com/en-us/azure/architecture/reference-architectures/enterprise-integration/basic-enterprise-integration",
       "youtubeQueries": [
         {
-          "title": "Azure API Management (APIM) Official Overview",
-          "query": "Azure API Management overview fundamentals Microsoft Azure",
-          "level": "Foundation",
-          "durationHint": "APIM Overview"
+          "title": "Azure API Management (APIM) 2-Hour Deep Dive (John Savill)",
+          "query": "John Savill Azure API Management deep dive",
+          "level": "Foundation → Architect",
+          "durationHint": "Masterclass (2h+)",
+          "minMinutes": 45
         },
         {
-          "title": "Azure Data Factory vs Logic Apps vs Azure Functions",
-          "query": "Azure Data Factory overview pipelines Microsoft Azure",
-          "level": "Production",
-          "durationHint": "Data Integration"
-        },
-        {
-          "title": "Azure Integration Services End-to-End Enterprise Architecture",
-          "query": "Azure Integration Services architecture APIM Service Bus Logic Apps",
+          "title": "Securing & Scaling AI Workloads with APIM AI Gateway (Reactor)",
+          "query": "Microsoft Reactor Azure API Management AI Gateway",
           "level": "Enterprise",
-          "durationHint": "AIS Reference"
+          "durationHint": "Official Workshop (45m+)",
+          "minMinutes": 25
+        },
+        {
+          "title": "Azure Data Factory (ADF) Complete Full Course",
+          "query": "Azure Data Factory full course tutorial",
+          "level": "Foundation → Senior",
+          "durationHint": "Full Course (1h+)",
+          "minMinutes": 40
+        },
+        {
+          "title": "Unlocking Intelligent Automation with AIS (Microsoft Reactor)",
+          "query": "Unlocking Intelligent Automation Azure Integration Services Microsoft Reactor",
+          "level": "Enterprise",
+          "durationHint": "Official AIS Series (45m+)",
+          "minMinutes": 25
         }
       ],
       "fresherGuide": {
