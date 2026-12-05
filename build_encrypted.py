@@ -155,6 +155,7 @@ def build_encrypted_bundle():
     masked_key = bytes(a ^ b for a, b in zip(key, mask))
     manifest = {
         "cipher": "SHA256-CTR-HMAC",
+        "build_id": secrets.token_hex(8),
         "s1": base64.b64encode(mask).decode("ascii"),
         "s2": base64.b64encode(masked_key).decode("ascii"),
         "files": list(assets.keys()),

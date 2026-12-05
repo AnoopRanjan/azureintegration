@@ -102,22 +102,36 @@
     return new TextDecoder('utf-8').decode(plain);
   }
 
-  try {
-    const manifest = await (await fetch('/static/enc/manifest.json')).json();
+  async function loadAndDecrypt(cacheBust) {
+    const q = cacheBust ? `?bust=${cacheBust}` : `?t=${Date.now()}`;
+    const manifest = await (await fetch(`/static/enc/manifest.json${q}`, { cache: 'no-store' })).json();
     const s1 = b64ToBytes(manifest.s1);
     const s2 = b64ToBytes(manifest.s2);
     const key = new Uint8Array(32);
     for (let i = 0; i < 32; i++) key[i] = s1[i] ^ s2[i];
 
+    const vq = `?v=${encodeURIComponent(manifest.build_id || Date.now())}`;
     const [htmlEnv, cssEnv, jsEnv] = await Promise.all([
-      fetch('/static/enc/app.html.enc').then(r => r.json()),
-      fetch('/static/enc/styles.css.enc').then(r => r.json()),
-      fetch('/static/enc/app.bundle.js.enc').then(r => r.json())
+      fetch(`/static/enc/app.html.enc${vq}`, { cache: 'no-store' }).then(r => r.json()),
+      fetch(`/static/enc/styles.css.enc${vq}`, { cache: 'no-store' }).then(r => r.json()),
+      fetch(`/static/enc/app.bundle.js.enc${vq}`, { cache: 'no-store' }).then(r => r.json())
     ]);
 
-    const htmlText = decryptEnvelope(htmlEnv, key);
-    const cssText = decryptEnvelope(cssEnv, key);
-    const jsText = decryptEnvelope(jsEnv, key);
+    return {
+      htmlText: decryptEnvelope(htmlEnv, key),
+      cssText: decryptEnvelope(cssEnv, key),
+      jsText: decryptEnvelope(jsEnv, key)
+    };
+  }
+
+  try {
+    let decrypted;
+    try {
+      decrypted = await loadAndDecrypt(null);
+    } catch (_) {
+      decrypted = await loadAndDecrypt(Date.now());
+    }
+    const { htmlText, cssText, jsText } = decrypted;
 
     const parsed = new DOMParser().parseFromString(htmlText, 'text/html');
     document.title = parsed.title;

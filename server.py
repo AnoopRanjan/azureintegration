@@ -507,6 +507,14 @@ def _synthesize_with_llm(provider: str, api_key: str, query: str, rag_hits: list
     return None, "built-in"
 
 
+@app.after_request
+def add_no_cache_for_encrypted_assets(response):
+    if request.path.startswith("/static/enc/") or request.path == "/static/boot.js":
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+    return response
+
+
 @app.route("/")
 def index():
     """Serve the minimal bootstrapper that decrypts static/enc/*.enc in-browser."""
@@ -517,18 +525,21 @@ def index():
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Loading Encrypted Azure Integration Roadmap...</title>
   <style>
-    body{margin:0;background:#070d19;color:#e2e8f0;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh}
+    body{margin:0;background:#070d19;color:#e2e8f0;font-family:system-ui,sans-serif;min-height:100vh}
+    .boot-wrap{display:flex;align-items:center;justify-content:center;min-height:100vh}
     .loader{text-align:center;padding:24px}
     .spin{width:36px;height:36px;border:3px solid rgba(56,189,248,.25);border-top-color:#38bdf8;border-radius:50%;animation:sp .8s linear infinite;margin:0 auto 12px}
     @keyframes sp{to{transform:rotate(360deg)}}
   </style>
 </head>
 <body>
-  <div class="loader">
-    <div class="spin"></div>
-    <div>Decrypting HTML, CSS &amp; JS bundles (SHA256-CTR-HMAC)...</div>
+  <div class="boot-wrap">
+    <div class="loader">
+      <div class="spin"></div>
+      <div>Decrypting HTML, CSS &amp; JS bundles (SHA256-CTR-HMAC)...</div>
+    </div>
   </div>
-  <script src="/static/boot.js"></script>
+  <script src="/static/boot.js?v=2"></script>
 </body>
 </html>"""
 

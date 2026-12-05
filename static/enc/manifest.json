@@ -1,1 +1,1 @@
-{"cipher": "SHA256-CTR-HMAC", "s1": "R4gjSAheL1rYQtnUZwH6krloWh5Z2hk7TCNFgaKYUEg=", "s2": "/2wYhstulhFxB+rurOlt94OEOTeQlOHRa4wEWrdh9HA=", "files": ["app.html.enc", "styles.css.enc", "app.bundle.js.enc"]}
+{"cipher": "SHA256-CTR-HMAC", "build_id": "d601e3a58318d1e2", "s1": "Xp+Svl3ZEI+lzWARHVux0dMRqs4+UwyXRzI/xh3bVL4=", "s2": "koVxaYK5sQpfp8qdwi82pyeCSM62uh3lnKjfp7yQPJk=", "files": ["app.html.enc", "styles.css.enc", "app.bundle.js.enc"]}
