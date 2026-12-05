@@ -137,7 +137,7 @@ def retrieve_rag(query: str, top_k: int = 4) -> list:
             title_low = doc.get("title", "").lower()
             title_bonus = sum(0.8 for t in q_set if t in title_low)
             coverage = matched / max(1, len(q_tokens))
-            raw_conf = min(0.98, (score / (score + 6.5)) * 0.72 + coverage * 0.28 + min(0.15, title_bonus * 0.05))
+            raw_conf = min(0.98, (score / (score + 11.0)) * 0.65 + coverage * 0.35 + min(0.12, title_bonus * 0.04))
             scores.append((raw_conf, doc))
 
     scores.sort(key=lambda x: x[0], reverse=True)
@@ -203,11 +203,64 @@ def _walk_yt_renderers(node, videos: list, playlists: list):
                     "channel": channel,
                     "video_count": count,
                 })
+        elif "lockupViewModel" in node:
+            lm = node["lockupViewModel"]
+            if lm.get("contentType") == "LOCKUP_CONTENT_TYPE_PLAYLIST" and lm.get("contentId"):
+                meta = lm.get("metadata") or {}
+                title = ((meta.get("lockupMetadataViewModel") or {}).get("title") or {}).get("content", "")
+                playlists.append({
+                    "playlist_id": lm["contentId"],
+                    "title": title,
+                    "channel": "YouTube Playlist",
+                    "video_count": "Series",
+                })
         for v in node.values():
             _walk_yt_renderers(v, videos, playlists)
     elif isinstance(node, list):
         for item in node:
             _walk_yt_renderers(item, videos, playlists)
+
+
+_GENERIC_YT_WORDS = {
+    "azure", "microsoft", "official", "full", "course", "tutorial", "deep", "dive",
+    "masterclass", "master", "class", "workshop", "session", "series", "playlist",
+    "complete", "guide", "overview", "for", "with", "and", "the", "level", "up",
+    "john", "savill", "reactor", "learn", "freecodecamp", "develop", "solutions",
+    "based", "architecture", "patterns", "v2", "or",
+}
+
+
+def _topic_relevance_score(query: str, title: str) -> float:
+    """Strictly reward videos whose title actually matches the requested Azure topic."""
+    q_low = (query or "").lower()
+    t_low = (title or "").lower()
+
+    # Exact key phrase match check
+    key_phrases = [
+        "logic apps", "logic app", "service bus", "durable functions", "azure functions",
+        "event grid", "event hubs", "event hub", "api management", "apim",
+        "data factory", "integration services", "az-204", "az 204",
+        "flex consumption", "isolated worker", "mqtt", "kafka", "b2b", "edi",
+    ]
+    phrase_score = 0.0
+    matched_any_phrase = False
+    for ph in key_phrases:
+        if ph in q_low:
+            if ph in t_low:
+                phrase_score += 45.0
+                matched_any_phrase = True
+            else:
+                phrase_score -= 25.0
+
+    # Specific non-generic query tokens
+    q_tokens = [w for w in tokenize(q_low) if w not in _GENERIC_YT_WORDS and len(w) > 2]
+    if q_tokens:
+        hits = sum(1 for w in q_tokens if w in t_low)
+        ratio = hits / len(q_tokens)
+        if hits == 0 and not matched_any_phrase:
+            return -60.0
+        return phrase_score + (ratio * 30.0)
+    return phrase_score
 
 
 def _channel_trust_bonus(channel: str, title: str) -> float:
@@ -284,7 +337,7 @@ def resolve_official_youtube(
                     vids, pls = [], []
                     if data:
                         _walk_yt_renderers(data, vids, pls)
-                    pls.sort(key=lambda p: _channel_trust_bonus(p["channel"], p["title"]), reverse=True)
+                    pls.sort(key=lambda p: _topic_relevance_score(query, p["title"]) + _channel_trust_bonus(p["channel"], p["title"]), reverse=True)
                     if pls:
                         best_pl = pls[0]
                         res = {
@@ -332,9 +385,10 @@ def resolve_official_youtube(
 
             def score_candidate(v: dict) -> float:
                 d = v["duration_sec"]
-                meets_min = 25.0 if d >= min_seconds else (10.0 if d >= 900 else 0.0)
-                dur_score = min(15.0, d / 300.0)  # rewards 30m-75m+ courses
-                return meets_min + dur_score + _channel_trust_bonus(v["channel"], v["title"])
+                topic_score = _topic_relevance_score(query, v["title"])
+                meets_min = 18.0 if d >= min_seconds else (10.0 if d >= 900 else 0.0)
+                dur_score = min(12.0, d / 360.0)
+                return topic_score + meets_min + dur_score + _channel_trust_bonus(v["channel"], v["title"])
 
             unique_vids.sort(key=score_candidate, reverse=True)
 
@@ -479,6 +533,17 @@ def index():
 </html>"""
 
 
+@app.route("/favicon.ico")
+def favicon():
+    svg = (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36">'
+        '<rect width="36" height="36" rx="10" fill="#0078D4"/>'
+        '<path d="M10 24L16.5 10L21 19L17.5 24H10Z" fill="#fff"/>'
+        '<path d="M18.5 13L26 24H18.5L21 19L18.5 13Z" fill="#7dd3fc"/></svg>'
+    )
+    return svg, 200, {"Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=86400"}
+
+
 @app.route("/api/health")
 def health():
     return jsonify({"status": "ok", "questions": len(load_questions()), "kb_docs": len(load_kb_docs())})
@@ -533,18 +598,18 @@ def api_bot_ask():
 
     web_hits = []
     mode = "rag_json_db"
-    if top_conf < 0.42 and allow_web_proxy:
+    if top_conf < 0.58 and allow_web_proxy:
         web_hits = _invisible_search_proxy(query)
-        mode = "hybrid_rag_web" if rag_hits else "web_proxy_rag"
+        mode = "hybrid_rag_web" if (rag_hits and top_conf >= 0.30) else "web_proxy_rag"
 
     llm_answer, llm_used = _synthesize_with_llm(provider, api_key, query, rag_hits, web_hits)
 
     if llm_answer:
         answer = llm_answer
-    elif rag_hits and top_conf >= 0.30:
+    elif rag_hits and top_conf >= 0.45:
         primary = rag_hits[0]["doc"]
         parts = [f"**{primary.get('title')}**\n\n{primary.get('answer', '')}"]
-        if len(rag_hits) > 1 and rag_hits[1]["confidence"] >= 0.28:
+        if len(rag_hits) > 1 and rag_hits[1]["confidence"] >= 0.35:
             sec = rag_hits[1]["doc"]
             parts.append(f"**Related ({sec.get('id')} — {sec.get('title')}):**\n{sec.get('answer', '')[:380]}...")
         answer = "\n\n---\n\n".join(parts)
